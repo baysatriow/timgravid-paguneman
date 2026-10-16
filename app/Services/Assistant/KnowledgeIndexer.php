@@ -149,7 +149,12 @@ class KnowledgeIndexer
         string $content,
         ?string $sourceUpdatedAt = null,
     ): array {
-        $plainText = html_entity_decode(strip_tags($content), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $withBoundaries = preg_replace(
+            '/<\s*\/?\s*(?:p|br|li|div|h[1-6]|tr|td|blockquote|section)\b[^>]*>/iu',
+            ' ',
+            $content,
+        ) ?? $content;
+        $plainText = html_entity_decode(strip_tags($withBoundaries), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $plainText = preg_replace('/[\p{Z}\s]+/u', ' ', $plainText) ?? $plainText;
         $plainText = $this->redactor->redact(trim($plainText));
 

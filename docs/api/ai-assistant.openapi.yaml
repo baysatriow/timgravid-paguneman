@@ -229,6 +229,17 @@ components:
           type: number
           minimum: 0
           maximum: 1
+        source_type:
+          type: string
+          enum: [article, grave_record]
+        source_id:
+          type: string
+        source_updated_at:
+          type: string
+          format: date-time
+        scope:
+          type: string
+          enum: [knowledge, operational]
   responses:
     InvalidInput:
       description: Invalid message or conversation identifier.

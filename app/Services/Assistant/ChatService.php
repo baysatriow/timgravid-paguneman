@@ -125,7 +125,7 @@ class ChatService
         if ($trace['members'] === []) {
             return $this->result(
                 'Belum ada hubungan keluarga terverifikasi yang tercatat untuk ' . $order->deceased_name . '.',
-                [$this->orderSource($order)],
+                [$this->orderSource($order, 'operational')],
             );
         }
 
@@ -137,10 +137,10 @@ class ChatService
         $answer = 'Catatan keluarga terverifikasi yang terhubung dengan ' . $order->deceased_name
             . ' (maksimal tiga tingkat): ' . $names->implode(', ')
             . '. Hubungan ini mengikuti tautan yang dimasukkan dan diverifikasi petugas.';
-        $sources = [$this->orderSource($order)];
+        $sources = [$this->orderSource($order, 'operational')];
 
         foreach ($trace['members'] as $member) {
-            $sources[] = $this->orderSource($member);
+            $sources[] = $this->orderSource($member, 'operational');
         }
 
         return $this->result($answer, $sources);
@@ -173,21 +173,22 @@ class ChatService
                 ? 'Tidak ada saran lokasi yang dapat diberikan karena belum ada hubungan keluarga terverifikasi untuk ' . $order->deceased_name . '.'
                 : 'Tidak ditemukan blok berstatus tersedia pada lokasi anggota keluarga yang terverifikasi untuk ' . $order->deceased_name . '.';
 
-            return $this->result($answer, [$this->orderSource($order)]);
+            return $this->result($answer, [$this->orderSource($order, 'operational')]);
         }
 
         $lines = [];
-        $sources = [$this->orderSource($order)];
+        $sources = [$this->orderSource($order, 'operational')];
         $checkedAt = now();
 
         foreach ($suggestions as $suggestion) {
             $blockIds = $suggestion['blocks']->pluck('id')->implode(', ');
             $lines[] = $suggestion['location']->name . ' (lokasi keluarga terverifikasi): ' . $blockIds;
-            $sources[] = $this->orderSource($suggestion['family_order']);
+            $sources[] = $this->orderSource($suggestion['family_order'], 'operational');
             $sources[] = [
                 'title' => 'Ketersediaan blok di ' . $suggestion['location']->name,
                 'url' => url('/app/master-data/blok-makam'),
                 'excerpt' => 'Status blok tersedia saat diperiksa pada ' . $suggestion['checked_at']->format('d-m-Y H:i') . '.',
+                'scope' => 'operational',
             ];
         }
 
@@ -345,13 +346,40 @@ class ChatService
             return [];
         }
 
-        return $conversation->messages()
+        $collection = $audience === 'internal' && in_array($user?->role, ['admin', 'super_admin'], true)
+            ? (string) config('assistant.qdrant.internal_collection')
+            : (string) config('assistant.qdrant.public_collection');
+        $entries = $conversation->messages()
             ->latest('id')
             ->limit(2)
-            ->get(['role', 'content'])
+            ->get(['role', 'content', 'sources'])
             ->reverse()
+            ->values();
+
+        foreach ($entries as $entry) {
+            if ($entry->role !== 'assistant') {
+                continue;
+            }
+
+            $sources = $entry->sources;
+            if (! is_array($sources) || $sources === []) {
+                return [];
+            }
+
+            foreach ($sources as $source) {
+                if (! is_array($source) || ($source['scope'] ?? null) === 'operational') {
+                    return [];
+                }
+
+                if (! in_array($source['source_type'] ?? null, ['article', 'grave_record'], true)
+                    || ! $this->sourceIsCurrent($source, $collection)) {
+                    return [];
+                }
+            }
+        }
+
+        return $entries
             ->map(fn ($entry) => ['role' => $entry->role, 'content' => $this->redactor->redact($entry->content)])
-            ->values()
             ->all();
     }
 
@@ -410,6 +438,9 @@ class ChatService
                 'url' => $url,
                 'excerpt' => $this->redactor->redact((string) ($payload['excerpt'] ?? '')),
                 'score' => (float) ($passage['score'] ?? 0),
+                'source_type' => $payload['source_type'] ?? null,
+                'source_id' => $payload['source_id'] ?? null,
+                'source_updated_at' => $payload['source_updated_at'] ?? null,
             ];
         }
 
@@ -418,51 +449,60 @@ class ChatService
 
     private function currentPassages(array $passages, string $collection): array
     {
-        $publicCollection = (string) config('assistant.qdrant.public_collection');
         $approvedCache = [];
 
-        return array_values(array_filter($passages, function (array $passage) use ($publicCollection, $collection, &$approvedCache): bool {
+        return array_values(array_filter($passages, function (array $passage) use ($collection, &$approvedCache): bool {
             $payload = $passage['payload'] ?? [];
-            $type = $payload['source_type'] ?? null;
-            $sourceId = $payload['source_id'] ?? null;
-            $sourceUpdatedAt = $payload['source_updated_at'] ?? null;
-
-            if (! is_numeric($sourceId) || ! is_string($sourceUpdatedAt)) {
-                return false;
-            }
-
-            $key = $type . ':' . $sourceId . ':' . $collection . ':' . $sourceUpdatedAt;
+            $key = implode(':', [
+                $payload['source_type'] ?? '',
+                $payload['source_id'] ?? '',
+                $collection,
+                $payload['source_updated_at'] ?? '',
+            ]);
 
             if (array_key_exists($key, $approvedCache)) {
                 return $approvedCache[$key];
             }
 
-            if ($type === 'article') {
-                $source = HistoricalArticle::query()
-                    ->whereKey($sourceId)
-                    ->where('is_published', true)
-                    ->first(['id', 'updated_at']);
-
-                return $approvedCache[$key] = $source !== null && $this->sameUpdatedAt($source->updated_at, $sourceUpdatedAt);
-            }
-
-            if ($type === 'grave_record') {
-                $query = Order::query()
-                    ->whereKey($sourceId)
-                    ->whereNotNull('burial_date')
-                    ->where('status', '!=', 'cancelled');
-
-                if ($collection === $publicCollection) {
-                    $query->where('assistant_public_approved', true);
-                }
-
-                $source = $query->first(['id', 'updated_at']);
-
-                return $approvedCache[$key] = $source !== null && $this->sameUpdatedAt($source->updated_at, $sourceUpdatedAt);
-            }
-
-            return $approvedCache[$key] = false;
+            return $approvedCache[$key] = $this->sourceIsCurrent($payload, $collection);
         }));
+    }
+
+    private function sourceIsCurrent(array $source, string $collection): bool
+    {
+        $type = $source['source_type'] ?? null;
+        $sourceId = $source['source_id'] ?? null;
+        $sourceUpdatedAt = $source['source_updated_at'] ?? null;
+
+        if (! is_numeric($sourceId) || ! is_string($sourceUpdatedAt)) {
+            return false;
+        }
+
+        if ($type === 'article') {
+            $record = HistoricalArticle::query()
+                ->whereKey($sourceId)
+                ->where('is_published', true)
+                ->first(['id', 'updated_at']);
+
+            return $record !== null && $this->sameUpdatedAt($record->updated_at, $sourceUpdatedAt);
+        }
+
+        if ($type === 'grave_record') {
+            $query = Order::query()
+                ->whereKey($sourceId)
+                ->whereNotNull('burial_date')
+                ->where('status', '!=', 'cancelled');
+
+            if ($collection === (string) config('assistant.qdrant.public_collection')) {
+                $query->where('assistant_public_approved', true);
+            }
+
+            $record = $query->first(['id', 'updated_at']);
+
+            return $record !== null && $this->sameUpdatedAt($record->updated_at, $sourceUpdatedAt);
+        }
+
+        return false;
     }
 
     private function sameUpdatedAt(?Carbon $current, string $indexed): bool
@@ -474,7 +514,7 @@ class ChatService
         }
     }
 
-    private function orderSource(Order $order): array
+    private function orderSource(Order $order, string $scope = 'knowledge'): array
     {
         $order->loadMissing('block.location');
         $excerpt = collect([
@@ -488,6 +528,10 @@ class ChatService
             'title' => $this->redactor->redact('Catatan makam: ' . $order->deceased_name),
             'url' => url('/app/pesanan/' . $order->id),
             'excerpt' => $this->redactor->redact($excerpt),
+            'scope' => $scope,
+            'source_type' => 'grave_record',
+            'source_id' => (string) $order->id,
+            'source_updated_at' => $order->updated_at?->toISOString(),
         ];
     }
 
