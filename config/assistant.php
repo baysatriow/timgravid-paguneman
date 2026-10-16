@@ -7,6 +7,7 @@ return [
         'chat_model' => env('ASSISTANT_CHAT_MODEL', 'qwen3:4b'),
         'embedding_model' => env('ASSISTANT_EMBEDDING_MODEL', 'qwen3-embedding:0.6b'),
         'context_size' => (int) env('ASSISTANT_CONTEXT_SIZE', 4096),
+        'max_output_tokens' => (int) env('ASSISTANT_MAX_OUTPUT_TOKENS', 500),
         'timeout' => (int) env('ASSISTANT_TIMEOUT', 90),
         'keep_alive' => env('ASSISTANT_KEEP_ALIVE', '30s'),
     ],

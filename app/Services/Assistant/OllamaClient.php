@@ -58,9 +58,11 @@ class OllamaClient
                     'model' => config('assistant.ollama.chat_model'),
                     'messages' => $messages,
                     'stream' => false,
+                    'think' => false,
                     'keep_alive' => config('assistant.ollama.keep_alive', '30s'),
                     'options' => array_merge([
                         'num_ctx' => (int) config('assistant.ollama.context_size', 4096),
+                        'num_predict' => (int) config('assistant.ollama.max_output_tokens', 600),
                         'temperature' => 0.1,
                     ], $options),
                 ]);

@@ -46,7 +46,7 @@ class KnowledgeIndexer
         HistoricalArticle::query()
             ->where('is_published', true)
             ->orderBy('id')
-            ->get(['id', 'title', 'slug', 'summary', 'content', 'category'])
+            ->get(['id', 'title', 'slug', 'summary', 'content', 'category', 'updated_at'])
             ->each(function (HistoricalArticle $article) use ($documents): void {
                 $content = collect([$article->title, $article->category, $article->summary, $article->content])
                     ->filter(fn ($value) => is_string($value) && trim($value) !== '')
@@ -59,6 +59,7 @@ class KnowledgeIndexer
                     title: $article->title,
                     url: url('/artikel/' . $article->id),
                     content: $content,
+                    sourceUpdatedAt: $article->updated_at?->toISOString(),
                 ));
             });
 
@@ -68,7 +69,7 @@ class KnowledgeIndexer
             ->where('status', '!=', 'cancelled')
             ->with(['block.location'])
             ->orderBy('id')
-            ->get(['id', 'block_id', 'deceased_name', 'burial_date', 'status'])
+            ->get(['id', 'block_id', 'deceased_name', 'burial_date', 'status', 'updated_at'])
             ->each(function (Order $order) use ($documents): void {
                 $documents->push($this->graveDocument($order, 'public'));
             });
@@ -83,7 +84,7 @@ class KnowledgeIndexer
         HistoricalArticle::query()
             ->where('is_published', true)
             ->orderBy('id')
-            ->get(['id', 'title', 'slug', 'summary', 'content', 'category'])
+            ->get(['id', 'title', 'slug', 'summary', 'content', 'category', 'updated_at'])
             ->each(function (HistoricalArticle $article) use ($documents): void {
                 $content = collect([$article->title, $article->category, $article->summary, $article->content])
                     ->filter(fn ($value) => is_string($value) && trim($value) !== '')
@@ -96,6 +97,7 @@ class KnowledgeIndexer
                     title: $article->title,
                     url: url('/artikel/' . $article->id),
                     content: $content,
+                    sourceUpdatedAt: $article->updated_at?->toISOString(),
                 ));
             });
 
@@ -104,7 +106,7 @@ class KnowledgeIndexer
             ->where('status', '!=', 'cancelled')
             ->with(['block.location'])
             ->orderBy('id')
-            ->get(['id', 'block_id', 'deceased_name', 'burial_date', 'status'])
+            ->get(['id', 'block_id', 'deceased_name', 'burial_date', 'status', 'updated_at'])
             ->each(function (Order $order) use ($documents): void {
                 $documents->push($this->graveDocument($order, 'internal'));
             });
@@ -131,9 +133,10 @@ class KnowledgeIndexer
             sourceId: (string) $order->id,
             title: 'Data makam: ' . $order->deceased_name,
             url: $audience === 'internal'
-                ? url('/app/pesanan/' . $order->id)
-                : url('/asisten-ai'),
+                ? route('orders.show', $order->id)
+                : route('assistant.public.source.grave', $order->id),
             content: implode("\n", $details),
+            sourceUpdatedAt: $order->updated_at?->toISOString(),
         );
     }
 
@@ -144,6 +147,7 @@ class KnowledgeIndexer
         string $title,
         string $url,
         string $content,
+        ?string $sourceUpdatedAt = null,
     ): array {
         $plainText = html_entity_decode(strip_tags($content), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $plainText = preg_replace('/[\p{Z}\s]+/u', ' ', $plainText) ?? $plainText;
@@ -156,12 +160,47 @@ class KnowledgeIndexer
             'title' => $this->redactor->redact($title),
             'url' => $url,
             'content' => $plainText,
+            'source_updated_at' => $sourceUpdatedAt,
+            'source_checksum' => hash('sha256', implode("\0", [
+                $title,
+                $url,
+                $plainText,
+                (string) $sourceUpdatedAt,
+                (string) config('assistant.ollama.embedding_model'),
+                (string) config('assistant.qdrant.vector_size'),
+                (string) config('assistant.index.chunk_size'),
+                (string) config('assistant.index.chunk_overlap'),
+            ])),
         ];
     }
 
     private function syncCollection(string $collection, Collection $documents, int $dimension): int
     {
         $this->qdrant->ensureCollection($collection, $dimension);
+        $existingBySource = [];
+        $existingIds = [];
+        $offset = null;
+
+        do {
+            $page = $this->qdrant->scroll($collection, $offset);
+
+            foreach ($page['points'] as $point) {
+                $id = $point['id'] ?? null;
+                $payload = $point['payload'] ?? [];
+                $sourceKey = $payload['source_key'] ?? null;
+
+                if (! is_string($id) || ! is_string($sourceKey)) {
+                    continue;
+                }
+
+                $existingIds[] = $id;
+                $existingBySource[$sourceKey]['ids'][] = $id;
+                $existingBySource[$sourceKey]['checksums'][] = $payload['source_checksum'] ?? null;
+            }
+
+            $offset = $page['next_page_offset'];
+        } while ($offset !== null);
+
         $desiredIds = [];
         $batch = [];
         $pointCount = 0;
@@ -169,14 +208,40 @@ class KnowledgeIndexer
         $overlap = min(max(0, (int) config('assistant.index.chunk_overlap', 200)), (int) floor($chunkSize / 3));
 
         foreach ($documents as $document) {
-            foreach ($this->chunk($document['content'], $chunkSize, $overlap) as $index => $chunk) {
+            $chunks = $this->chunk($document['content'], $chunkSize, $overlap);
+            $existing = $existingBySource[$document['source_key']] ?? ['ids' => [], 'checksums' => []];
+            $expectedIds = array_map(
+                fn (int $index): string => $this->pointId($document['source_key'], $index),
+                array_keys($chunks),
+            );
+            $existingSourceIds = $existing['ids'];
+            sort($expectedIds);
+            sort($existingSourceIds);
+            $isUnchanged = count($existing['ids']) === count($chunks)
+                && count($chunks) > 0
+                && count(array_unique($existing['checksums'])) === 1
+                && ($existing['checksums'][0] ?? null) === $document['source_checksum']
+                && $expectedIds === $existingSourceIds;
+
+            foreach ($chunks as $index => $chunk) {
+                $pointId = $this->pointId($document['source_key'], $index);
+                $desiredIds[$pointId] = true;
+                $pointCount++;
+
+                if ($isUnchanged) {
+                    continue;
+                }
+
                 $point = [
-                    'id' => $this->pointId($document['source_key'], $index),
+                    'id' => $pointId,
                     'vector' => $this->ollama->embed($chunk),
                     'payload' => [
                         'source_key' => $document['source_key'],
+                        'source_checksum' => $document['source_checksum'],
+                        'chunk_index' => $index,
                         'source_type' => $document['source_type'],
                         'source_id' => $document['source_id'],
+                        'source_updated_at' => $document['source_updated_at'],
                         'title' => $document['title'],
                         'url' => $document['url'],
                         'text' => $chunk,
@@ -184,8 +249,6 @@ class KnowledgeIndexer
                     ],
                 ];
                 $batch[] = $point;
-                $desiredIds[$point['id']] = true;
-                $pointCount++;
 
                 if (count($batch) === 64) {
                     $this->qdrant->upsert($collection, $batch);
@@ -195,22 +258,7 @@ class KnowledgeIndexer
         }
 
         $this->qdrant->upsert($collection, $batch);
-        $staleIds = [];
-        $offset = null;
-
-        do {
-            $page = $this->qdrant->scroll($collection, $offset);
-
-            foreach ($page['points'] as $point) {
-                $id = $point['id'] ?? null;
-
-                if (is_string($id) && ! isset($desiredIds[$id])) {
-                    $staleIds[] = $id;
-                }
-            }
-
-            $offset = $page['next_page_offset'];
-        } while ($offset !== null);
+        $staleIds = array_values(array_filter($existingIds, fn (string $id) => ! isset($desiredIds[$id])));
 
         $this->qdrant->delete($collection, $staleIds);
 

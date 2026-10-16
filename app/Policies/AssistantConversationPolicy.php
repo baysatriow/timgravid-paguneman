@@ -9,7 +9,7 @@ class AssistantConversationPolicy
 {
     public function view(User $user, AssistantConversation $conversation): bool
     {
-        return $conversation->audience === 'internal' && $conversation->user_id === $user->id;
+        return $conversation->audience === 'internal' && (int) $conversation->user_id === (int) $user->id;
     }
 
     public function delete(User $user, AssistantConversation $conversation): bool

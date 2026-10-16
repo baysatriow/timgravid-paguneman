@@ -56,6 +56,20 @@ paths:
                     items:
                       $ref: '#/components/schemas/ConversationSummary'
   /asisten-ai/history/{conversation}:
+    get:
+      summary: Read this public session's conversation
+      parameters:
+        - name: conversation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Conversation messages and source references owned by this session.
+        '404':
+          description: Conversation is absent or does not belong to this session.
     delete:
       summary: Delete a conversation owned by this public session
       parameters:
@@ -116,6 +130,20 @@ paths:
                     items:
                       $ref: '#/components/schemas/ConversationSummary'
   /app/asisten-ai/history/{conversation}:
+    get:
+      summary: Read an authenticated user's conversation
+      parameters:
+        - name: conversation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Conversation messages and source references owned by the authenticated user.
+        '404':
+          description: Conversation is absent or does not belong to this user.
     delete:
       summary: Delete a conversation owned by the authenticated user
       parameters:

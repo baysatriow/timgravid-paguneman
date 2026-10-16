@@ -11,12 +11,17 @@ class SensitiveDataRedactor
             '/\b\d{4}[ .-]?\d{4}[ .-]?\d{4}[ .-]?\d{4}\b/u',
             // Email addresses.
             '/\b[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}\b/iu',
-            // Indonesian mobile numbers, with optional country prefix and separators.
-            '/(?<!\w)(?:\+?62|0)[ .\-]?8[1-9](?:[ .\-]?\d){6,11}(?!\w)/u',
+            // Currency values and labeled financial details.
+            '/\b(?:Rp\.?|IDR)\s*[0-9][0-9., ]*/iu',
+            '/(?<!\w)[0-9]+(?:[.,][0-9]+)?\s*(?:ribu|rb|juta|jt|miliar)\b/iu',
+            '/\b(?:tagihan|invoice|pembayaran|transfer|rekening|no\.?\s*rekening)\b[^\r\n;]*/iu',
+            '/\bkontak\s+darurat\b[^\r\n;]*/iu',
+            // Indonesian mobile or landline numbers, with optional country prefix and separators.
+            '/(?<!\d)(?:\+?62|0)(?:[ .\-]?\d){8,13}(?!\d)/u',
             // Explicitly labeled phone/contact values, including landlines.
-            '/\b(?:no\.?\s*(?:hp|telepon|kontak)|telepon|telephone|phone|handphone|hp|kontak)\s*[:=]\s*[^\r\n,;]+/iu',
+            '/\b(?:no\.?\s*(?:hp|telepon|kontak)|telepon|telephone|phone|handphone|hp|kontak(?:\s+darurat)?)\s*[:=]\s*[^\r\n,;]+/iu',
             // Explicit home/contact addresses in user-provided text.
-            '/\b(?:alamat|address|domisili)\s*[:=]\s*[^\r\n;]+/iu',
+            '/\b(?:alamat|address|domisili)(?:\s+(?:saya|rumah|tinggal))?\s*(?::|=|\b(?:adalah|di)\b)?\s*[^\r\n;]+/iu',
         ];
 
         return trim((string) preg_replace($patterns, '[disamarkan]', $text));

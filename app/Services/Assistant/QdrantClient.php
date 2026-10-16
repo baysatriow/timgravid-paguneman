@@ -3,6 +3,7 @@
 namespace App\Services\Assistant;
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -10,12 +11,12 @@ class QdrantClient
 {
     public function ensureCollection(string $name, int $dimension): void
     {
-        $response = $this->request()->get($this->collectionPath($name));
+        $response = $this->send(fn ($request) => $request->get($this->collectionPath($name)));
 
         if ($response->status() === 404) {
-            $created = $this->request()->put($this->collectionPath($name), [
+            $created = $this->send(fn ($request) => $request->put($this->collectionPath($name), [
                 'vectors' => ['size' => $dimension, 'distance' => 'Cosine'],
-            ]);
+            ]));
 
             if (! $created->successful()) {
                 throw new AssistantServiceUnavailable('Koleksi pengetahuan AI tidak dapat dibuat.');
@@ -39,10 +40,10 @@ class QdrantClient
     public function upsert(string $name, array $points): void
     {
         foreach (array_chunk($points, 64) as $batch) {
-            $response = $this->request()->put(
+            $response = $this->send(fn ($request) => $request->put(
                 $this->collectionPath($name) . '/points?wait=true',
                 ['points' => $batch],
-            );
+            ));
 
             if (! $response->successful() || $response->json('status') !== 'ok') {
                 throw new AssistantServiceUnavailable('Pengetahuan AI tidak dapat disimpan ke Qdrant.');
@@ -52,13 +53,13 @@ class QdrantClient
 
     public function search(string $name, array $vector, int $limit, float $scoreThreshold): array
     {
-        $response = $this->request()->post($this->collectionPath($name) . '/points/search', [
+        $response = $this->send(fn ($request) => $request->post($this->collectionPath($name) . '/points/search', [
             'vector' => $vector,
             'limit' => $limit,
             'with_payload' => true,
             'with_vector' => false,
             'score_threshold' => $scoreThreshold,
-        ]);
+        ]));
 
         if (! $response->successful()) {
             throw new AssistantServiceUnavailable('Pengetahuan AI tidak dapat dicari.');
@@ -77,7 +78,7 @@ class QdrantClient
     {
         $payload = [
             'limit' => 256,
-            'with_payload' => ['source_key'],
+            'with_payload' => ['source_key', 'source_checksum'],
             'with_vector' => false,
         ];
 
@@ -85,7 +86,7 @@ class QdrantClient
             $payload['offset'] = $offset;
         }
 
-        $response = $this->request()->post($this->collectionPath($name) . '/points/scroll', $payload);
+        $response = $this->send(fn ($request) => $request->post($this->collectionPath($name) . '/points/scroll', $payload));
 
         if (! $response->successful()) {
             throw new AssistantServiceUnavailable('Isi koleksi pengetahuan AI tidak dapat diperiksa.');
@@ -106,10 +107,10 @@ class QdrantClient
     public function delete(string $name, array $ids): void
     {
         foreach (array_chunk($ids, 256) as $batch) {
-            $response = $this->request()->post(
+            $response = $this->send(fn ($request) => $request->post(
                 $this->collectionPath($name) . '/points/delete?wait=true',
                 ['points' => $batch],
-            );
+            ));
 
             if (! $response->successful() || $response->json('status') !== 'ok') {
                 throw new AssistantServiceUnavailable('Titik pengetahuan usang tidak dapat dihapus dari Qdrant.');
@@ -127,6 +128,19 @@ class QdrantClient
         }
 
         return Http::withHeaders($headers)->timeout((int) config('assistant.ollama.timeout', 90));
+    }
+
+    private function send(callable $callback): Response
+    {
+        try {
+            return $callback($this->request());
+        } catch (ConnectionException $exception) {
+            throw new AssistantServiceUnavailable('Layanan indeks AI sedang tidak tersedia.', previous: $exception);
+        } catch (AssistantServiceUnavailable $exception) {
+            throw $exception;
+        } catch (\Throwable $exception) {
+            throw new AssistantServiceUnavailable('Layanan indeks AI gagal memproses permintaan.', previous: $exception);
+        }
     }
 
     private function collectionPath(string $name): string
