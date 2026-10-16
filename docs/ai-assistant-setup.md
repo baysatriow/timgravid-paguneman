@@ -34,6 +34,7 @@ Copy the assistant settings from `.env.example` into the deployment environment.
 | `ASSISTANT_CHAT_MODEL` | `qwen3:4b` | Local chat model |
 | `ASSISTANT_EMBEDDING_MODEL` | `qwen3-embedding:0.6b` | Local embedding model |
 | `ASSISTANT_CONTEXT_SIZE` | `4096` | Ollama context window |
+| `ASSISTANT_MAX_OUTPUT_TOKENS` | `500` | Maximum generated answer length |
 | `ASSISTANT_TIMEOUT` | `90` | HTTP timeout in seconds |
 | `ASSISTANT_KEEP_ALIVE` | `30s` | Ollama model keep-alive period |
 | `ASSISTANT_QDRANT_URL` | `http://127.0.0.1:6333` | Private Qdrant API base URL |
@@ -58,6 +59,8 @@ php artisan assistant:sync-knowledge
 The first sync creates collections using the configured vector size. If the embedding model changes dimension, change `ASSISTANT_VECTOR_SIZE` and recreate the affected collection only after backing up or intentionally rebuilding its contents. Existing collection dimensions are checked and mismatches fail closed.
 
 The Laravel scheduler runs `assistant:sync-knowledge` daily at 02:00 while the assistant is enabled. Configure the host's Laravel scheduler entry (`php artisan schedule:run` once per minute) and monitor its application logs. `withoutOverlapping()` prevents concurrent scheduled syncs.
+
+The sync fingerprints each source and embedding configuration, so unchanged records are not embedded again. Changed, unpublished, deleted, cancelled, or no-longer-approved sources are refreshed or removed. Chat retrieval also checks source publication, approval, and last-update time against MySQL; until a changed source has been reindexed, the assistant abstains instead of using an older passage.
 
 ## Data and privacy controls
 
