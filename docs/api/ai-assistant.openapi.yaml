@@ -1,0 +1,210 @@
+openapi: 3.1.0
+info:
+  title: TIMGRAVID Assistant API
+  version: 1.0.0
+  description: Session-authenticated public and staff chat endpoints. All assistant calls pass through Laravel.
+servers:
+  - url: https://{host}
+    variables:
+      host:
+        default: timgravid.example
+security:
+  - sessionCookie: []
+paths:
+  /asisten-ai/chat:
+    post:
+      summary: Send a public assistant message
+      description: Uses only published articles and explicitly approved public grave records. Requires Laravel session and CSRF token.
+      operationId: sendPublicAssistantMessage
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+            example:
+              message: Ceritakan sejarah Kompleks Makam Timbanganten.
+      responses:
+        '200':
+          description: Answer grounded in permitted sources, or an abstention.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/AssistantUnavailable'
+  /asisten-ai/history:
+    get:
+      summary: List this public session's conversations
+      responses:
+        '200':
+          description: Session-owned conversations only.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [conversations]
+                properties:
+                  conversations:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ConversationSummary'
+  /asisten-ai/history/{conversation}:
+    delete:
+      summary: Delete a conversation owned by this public session
+      parameters:
+        - name: conversation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: Conversation and messages deleted.
+        '404':
+          description: Conversation is absent or does not belong to this session.
+  /app/asisten-ai/chat:
+    post:
+      summary: Send a staff assistant message
+      description: Requires authenticated staff session and CSRF token. Operational lookups are restricted to admin and super_admin.
+      operationId: sendInternalAssistantMessage
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: Answer with role-permitted sources, or an abstention.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+        '403':
+          description: Staff role may not access the requested operational data.
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/AssistantUnavailable'
+  /app/asisten-ai/history:
+    get:
+      summary: List the authenticated user's conversations
+      responses:
+        '200':
+          description: Conversations owned by the authenticated user only.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [conversations]
+                properties:
+                  conversations:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ConversationSummary'
+  /app/asisten-ai/history/{conversation}:
+    delete:
+      summary: Delete a conversation owned by the authenticated user
+      parameters:
+        - name: conversation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: Conversation and messages deleted.
+        '404':
+          description: Conversation is absent or not owned by this user.
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: laravel_session
+  parameters:
+    CsrfToken:
+      name: X-CSRF-TOKEN
+      in: header
+      required: true
+      schema:
+        type: string
+  schemas:
+    ChatRequest:
+      type: object
+      required: [message]
+      additionalProperties: false
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        conversation_id:
+          type: [string, 'null']
+          format: uuid
+    ChatResponse:
+      type: object
+      required: [conversation_id, answer, sources, created_at]
+      properties:
+        conversation_id:
+          type: string
+          format: uuid
+        answer:
+          type: string
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+        created_at:
+          type: string
+          format: date-time
+    ConversationSummary:
+      type: object
+      required: [id, title, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+    Source:
+      type: object
+      required: [title, url]
+      properties:
+        title:
+          type: string
+        url:
+          type: string
+          format: uri-reference
+        excerpt:
+          type: string
+        score:
+          type: number
+          minimum: 0
+          maximum: 1
+  responses:
+    InvalidInput:
+      description: Invalid message or conversation identifier.
+    RateLimited:
+      description: Per-session or per-user assistant request limit reached.
+    AssistantUnavailable:
+      description: Ollama or Qdrant is not configured or did not respond.
