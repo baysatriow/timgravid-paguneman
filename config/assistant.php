@@ -4,7 +4,7 @@ return [
     'enabled' => (bool) env('ASSISTANT_ENABLED', false),
     'ollama' => [
         'url' => rtrim((string) env('ASSISTANT_OLLAMA_URL', 'http://127.0.0.1:11434'), '/'),
-        'chat_model' => env('ASSISTANT_CHAT_MODEL', 'qwen3:4b'),
+        'chat_model' => env('ASSISTANT_CHAT_MODEL', 'qwen3:4b-instruct-2507-q4_K_M'),
         'embedding_model' => env('ASSISTANT_EMBEDDING_MODEL', 'qwen3-embedding:0.6b'),
         'context_size' => (int) env('ASSISTANT_CONTEXT_SIZE', 4096),
         'max_output_tokens' => (int) env('ASSISTANT_MAX_OUTPUT_TOKENS', 500),

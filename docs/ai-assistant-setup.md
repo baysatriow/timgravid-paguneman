@@ -19,7 +19,7 @@ docker run -d --name timgravid-qdrant --restart unless-stopped \
 Install Ollama on the host and keep its listener private (for example, `OLLAMA_HOST=127.0.0.1:11434`). Pull the configured models:
 
 ```sh
-ollama pull qwen3:4b
+ollama pull qwen3:4b-instruct-2507-q4_K_M
 ollama pull qwen3-embedding:0.6b
 ```
 
@@ -33,7 +33,7 @@ Copy the assistant settings from `.env.example` into the deployment environment.
 | --- | --- | --- |
 | `ASSISTANT_ENABLED` | `false` | Enables assistant chat and scheduled indexing |
 | `ASSISTANT_OLLAMA_URL` | `http://127.0.0.1:11434` | Private Ollama API base URL |
-| `ASSISTANT_CHAT_MODEL` | `qwen3:4b` | Local chat model |
+| `ASSISTANT_CHAT_MODEL` | `qwen3:4b-instruct-2507-q4_K_M` | Non-thinking Q4_K_M chat model |
 | `ASSISTANT_EMBEDDING_MODEL` | `qwen3-embedding:0.6b` | Local embedding model |
 | `ASSISTANT_CONTEXT_SIZE` | `4096` | Ollama context window |
 | `ASSISTANT_MAX_OUTPUT_TOKENS` | `500` | Maximum generated answer length |
@@ -50,6 +50,8 @@ Copy the assistant settings from `.env.example` into the deployment environment.
 | `ASSISTANT_CHUNK_OVERLAP` | `200` | Passage overlap in characters |
 | `ASSISTANT_PUBLIC_RATE_LIMIT` | `6` | Public requests per minute |
 | `ASSISTANT_INTERNAL_RATE_LIMIT` | `20` | Staff requests per minute |
+
+Broad requests to summarize or list historical articles use only currently published articles from the application database. Specific knowledge questions continue to use Qdrant retrieval; both paths validate that cited articles are still published and current before sending them to the model.
 
 After deploying the migrations, create the two Qdrant collections and index current sources:
 

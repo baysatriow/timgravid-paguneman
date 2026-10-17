@@ -82,6 +82,20 @@ class OllamaClient
             throw new AssistantServiceUnavailable('Model AI mengembalikan jawaban kosong.');
         }
 
-        return trim($content);
+        $thinkingEnd = strripos($content, '</think>');
+
+        if ($thinkingEnd !== false) {
+            $content = substr($content, $thinkingEnd + strlen('</think>'));
+        } elseif (stripos($content, '<think>') !== false) {
+            throw new AssistantServiceUnavailable('Model AI mengembalikan jawaban yang tidak lengkap.');
+        }
+
+        $content = trim($content);
+
+        if ($content === '') {
+            throw new AssistantServiceUnavailable('Model AI mengembalikan jawaban yang tidak lengkap.');
+        }
+
+        return $content;
     }
 }
