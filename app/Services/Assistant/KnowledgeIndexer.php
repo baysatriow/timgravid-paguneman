@@ -298,6 +298,10 @@ class KnowledgeIndexer
                 $chunks[] = trim($slice);
             }
 
+            if ($currentSize >= $remaining) {
+                break;
+            }
+
             $start += max(1, $currentSize - $overlap);
         }
 
