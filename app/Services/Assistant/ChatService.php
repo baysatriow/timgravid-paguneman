@@ -233,13 +233,9 @@ class ChatService
         ?string $conversationId,
         ?string $sessionHash,
     ): array {
-        $vector = $this->ollama->embed($message);
-        $passages = $this->qdrant->search(
-            (string) $collection,
-            $vector,
-            (int) config('assistant.qdrant.result_limit', 5),
-            (float) config('assistant.qdrant.score_threshold', 0.5),
-        );
+        $passages = $this->isArticleOverviewQuery($message)
+            ? $this->publishedArticlePassages()
+            : $this->searchKnowledgePassages($message, $collection);
         $passages = $this->currentPassages($passages, $collection);
 
         if ($passages === []) {
@@ -320,6 +316,60 @@ class ChatService
         }
 
         return $this->result($answer, array_values($sources));
+    }
+
+    private function searchKnowledgePassages(string $message, string $collection): array
+    {
+        $vector = $this->ollama->embed($message);
+
+        return $this->qdrant->search(
+            $collection,
+            $vector,
+            (int) config('assistant.qdrant.result_limit', 5),
+            (float) config('assistant.qdrant.score_threshold', 0.5),
+        );
+    }
+
+    private function isArticleOverviewQuery(string $message): bool
+    {
+        return preg_match('/\b(?:artikel|sejarah)\b/iu', $message) === 1
+            && preg_match('/\b(?:ringkas|ringkasan|rangkum|daftar|apa saja|tersedia)\b/iu', $message) === 1;
+    }
+
+    private function publishedArticlePassages(): array
+    {
+        return HistoricalArticle::query()
+            ->where('is_published', true)
+            ->orderByDesc('updated_at')
+            ->orderBy('id')
+            ->limit(max(1, (int) config('assistant.qdrant.result_limit', 5)))
+            ->get(['id', 'title', 'summary', 'content', 'category', 'updated_at'])
+            ->map(function (HistoricalArticle $article): array {
+                $content = collect([$article->title, $article->category, $article->summary, $article->content])
+                    ->filter(fn ($value) => is_string($value) && trim($value) !== '')
+                    ->implode("\n\n");
+                $withBoundaries = preg_replace(
+                    '/<\s*\/?\s*(?:p|br|li|div|h[1-6]|tr|td|blockquote|section)\b[^>]*>/iu',
+                    ' ',
+                    $content,
+                ) ?? $content;
+                $plainText = html_entity_decode(strip_tags($withBoundaries), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $plainText = preg_replace('/[\p{Z}\s]+/u', ' ', $plainText) ?? $plainText;
+                $plainText = $this->redactor->redact(trim($plainText));
+
+                return [
+                    'payload' => [
+                        'source_type' => 'article',
+                        'source_id' => (string) $article->id,
+                        'source_updated_at' => $article->updated_at?->toISOString(),
+                        'title' => $this->redactor->redact($article->title),
+                        'url' => url('/artikel/' . $article->id),
+                        'text' => $plainText,
+                        'excerpt' => mb_substr($plainText, 0, 280),
+                    ],
+                ];
+            })
+            ->all();
     }
 
     private function conversationHistory(

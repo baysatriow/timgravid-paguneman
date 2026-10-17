@@ -16,7 +16,7 @@ class ChatServiceIntentTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a_general_history_question_with_tersedia_uses_knowledge_search(): void
+    public function test_a_general_question_with_tersedia_uses_knowledge_search(): void
     {
         config([
             'assistant.enabled' => true,
@@ -53,7 +53,7 @@ class ChatServiceIntentTest extends TestCase
         );
         $operator = new User(['role' => 'super_admin']);
 
-        $reply = $service->reply('Ringkas artikel sejarah yang tersedia', 'internal', $operator);
+        $reply = $service->reply('Informasi apa yang tersedia tentang pendiri Timbanganten?', 'internal', $operator);
 
         $this->assertSame(
             'Saya belum menemukan sumber TIMGRAVID yang cukup untuk menjawab pertanyaan ini. Silakan coba pertanyaan lain atau hubungi petugas.',
