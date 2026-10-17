@@ -2,6 +2,8 @@
 
 The assistant runs through Laravel and uses a locally hosted Ollama model plus Qdrant. The browser only calls Laravel routes. Keep both AI services on a private interface or Docker network; do not expose their ports publicly.
 
+For a separate VPS deployment folder with pinned service images, required Qdrant authentication, persistent volumes, and conservative CPU defaults, use [`deploy/ai-assistant-vps`](../deploy/ai-assistant-vps/README.md). The manual commands below are a minimal single-host setup; apply the same private-network, API-key, and backup requirements before production use.
+
 ## Service layout
 
 For a single Linux host, bind Qdrant to loopback and persist its storage:
