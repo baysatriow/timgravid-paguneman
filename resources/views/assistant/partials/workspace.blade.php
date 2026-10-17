@@ -60,7 +60,7 @@
                     <button type="button" data-prompt="{{ $prompt }}" class="rounded-sm border border-[#d9d5ca] bg-[#fbfaf6] px-3 py-2 text-xs text-[#425b46] hover:border-[#a17d43] hover:bg-[#f5f2e9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a17d43]">{{ $prompt }}</button>
                 @endforeach
             </div>
-            <form data-chat-form class="border border-[#c9c8bc] bg-white focus-within:border-[#58765c] focus-within:ring-1 focus-within:ring-[#58765c]">
+            <form data-chat-form data-no-global-loading class="border border-[#c9c8bc] bg-white focus-within:border-[#58765c] focus-within:ring-1 focus-within:ring-[#58765c]">
                 <label for="assistant-message" class="sr-only">Tulis pertanyaan</label>
                 <textarea id="assistant-message" data-message-input rows="2" maxlength="2000" placeholder="Tulis pertanyaan Anda…" class="block w-full resize-y min-h-[72px] border-0 bg-transparent px-4 pt-4 text-sm leading-relaxed text-[#252a25] placeholder:text-[#888b80] focus:ring-0" {{ $assistantEnabled ? '' : 'disabled' }}></textarea>
                 <div class="flex items-center justify-between gap-3 px-3 pb-3">
