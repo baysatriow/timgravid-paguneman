@@ -14,6 +14,7 @@ class ChatService
 {
     public function __construct(
         private readonly OllamaClient $ollama,
+        private readonly AssistantChatRouter $chatRouter,
         private readonly QdrantClient $qdrant,
         private readonly SensitiveDataRedactor $redactor,
         private readonly FamilyGraphService $familyGraph,
@@ -294,7 +295,7 @@ class ChatService
         }
 
         $messages[] = ['role' => 'user', 'content' => $message];
-        $answer = $this->redactor->redact($this->ollama->chat($messages));
+        $answer = $this->redactor->redact($this->chatRouter->chat($audience, $messages));
         $hasValidCitation = false;
         $answer = preg_replace_callback('/\[(\d+)\]/', function (array $match) use ($sources, &$hasValidCitation): string {
             $number = (int) $match[1];

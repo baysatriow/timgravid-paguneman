@@ -2,6 +2,12 @@
 
 return [
     'enabled' => (bool) env('ASSISTANT_ENABLED', false),
+    'chat' => [
+        'providers' => [
+            'public' => env('ASSISTANT_PUBLIC_CHAT_PROVIDER', 'ollama'),
+            'internal' => env('ASSISTANT_INTERNAL_CHAT_PROVIDER', 'ollama'),
+        ],
+    ],
     'ollama' => [
         'url' => rtrim((string) env('ASSISTANT_OLLAMA_URL', 'http://127.0.0.1:11434'), '/'),
         'chat_model' => env('ASSISTANT_CHAT_MODEL', 'qwen3:4b-instruct-2507-q4_K_M'),
@@ -10,6 +16,12 @@ return [
         'max_output_tokens' => (int) env('ASSISTANT_MAX_OUTPUT_TOKENS', 500),
         'timeout' => (int) env('ASSISTANT_TIMEOUT', 90),
         'keep_alive' => env('ASSISTANT_KEEP_ALIVE', '30s'),
+    ],
+    'deepseek' => [
+        'api_key' => env('ASSISTANT_DEEPSEEK_API_KEY'),
+        'model' => env('ASSISTANT_DEEPSEEK_MODEL', 'deepseek-flash'),
+        'timeout' => (int) env('ASSISTANT_DEEPSEEK_TIMEOUT', 60),
+        'max_output_tokens' => (int) env('ASSISTANT_DEEPSEEK_MAX_OUTPUT_TOKENS', 500),
     ],
     'qdrant' => [
         'url' => rtrim((string) env('ASSISTANT_QDRANT_URL', 'http://127.0.0.1:6333'), '/'),

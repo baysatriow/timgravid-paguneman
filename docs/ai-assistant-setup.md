@@ -1,6 +1,6 @@
 # TIMGRAVID AI Assistant Setup
 
-The assistant runs through Laravel and uses a locally hosted Ollama model plus Qdrant. The browser only calls Laravel routes. Keep both AI services on a private interface or Docker network; do not expose their ports publicly.
+The assistant runs through Laravel and uses Ollama for local embeddings plus Qdrant for retrieval. Chat generation can use Ollama or the DeepSeek API, selected separately for public and internal audiences. The browser only calls Laravel routes. Keep Ollama and Qdrant on a private interface or Docker network; do not expose their ports publicly.
 
 For a separate VPS deployment folder with pinned service images, required Qdrant authentication, persistent volumes, and conservative CPU defaults, use [`deploy/ai-assistant-vps`](../deploy/ai-assistant-vps/README.md). The manual commands below are a minimal single-host setup; apply the same private-network, API-key, and backup requirements before production use.
 
@@ -32,6 +32,8 @@ Copy the assistant settings from `.env.example` into the deployment environment.
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | `ASSISTANT_ENABLED` | `false` | Enables assistant chat and scheduled indexing |
+| `ASSISTANT_PUBLIC_CHAT_PROVIDER` | `ollama` | Public answer generator: `ollama` or `deepseek` |
+| `ASSISTANT_INTERNAL_CHAT_PROVIDER` | `ollama` | Staff answer generator: `ollama` or `deepseek` |
 | `ASSISTANT_OLLAMA_URL` | `http://127.0.0.1:11434` | Private Ollama API base URL |
 | `ASSISTANT_CHAT_MODEL` | `qwen3:4b-instruct-2507-q4_K_M` | Non-thinking Q4_K_M chat model |
 | `ASSISTANT_EMBEDDING_MODEL` | `qwen3-embedding:0.6b` | Local embedding model |
@@ -39,6 +41,10 @@ Copy the assistant settings from `.env.example` into the deployment environment.
 | `ASSISTANT_MAX_OUTPUT_TOKENS` | `500` | Maximum generated answer length |
 | `ASSISTANT_TIMEOUT` | `90` | HTTP timeout in seconds |
 | `ASSISTANT_KEEP_ALIVE` | `30s` | Ollama model keep-alive period |
+| `ASSISTANT_DEEPSEEK_API_KEY` | empty | Server-side API key required when either audience uses DeepSeek |
+| `ASSISTANT_DEEPSEEK_MODEL` | `deepseek-flash` | DeepSeek chat model ID |
+| `ASSISTANT_DEEPSEEK_TIMEOUT` | `60` | DeepSeek request timeout in seconds |
+| `ASSISTANT_DEEPSEEK_MAX_OUTPUT_TOKENS` | `500` | Maximum generated DeepSeek answer length, capped at 2,048 tokens |
 | `ASSISTANT_QDRANT_URL` | `http://127.0.0.1:6333` | Private Qdrant API base URL |
 | `ASSISTANT_QDRANT_API_KEY` | empty | Optional Qdrant API key |
 | `ASSISTANT_QDRANT_PUBLIC_COLLECTION` | `timgravid_public` | Collection for public answers |
@@ -50,6 +56,19 @@ Copy the assistant settings from `.env.example` into the deployment environment.
 | `ASSISTANT_CHUNK_OVERLAP` | `200` | Passage overlap in characters |
 | `ASSISTANT_PUBLIC_RATE_LIMIT` | `6` | Public requests per minute |
 | `ASSISTANT_INTERNAL_RATE_LIMIT` | `20` | Staff requests per minute |
+
+To use DeepSeek for public article answers while keeping staff chat local, configure the server environment:
+
+```dotenv
+ASSISTANT_PUBLIC_CHAT_PROVIDER=deepseek
+ASSISTANT_INTERNAL_CHAT_PROVIDER=ollama
+ASSISTANT_DEEPSEEK_API_KEY=your-server-side-api-key
+ASSISTANT_DEEPSEEK_MODEL=deepseek-flash
+```
+
+The current DeepSeek model ID is `deepseek-flash`. Laravel sends a non-streaming Chat Completions request to `https://api.deepseek.com/chat/completions` with thinking disabled and a bounded `max_tokens` value; see the [official API documentation](https://api-docs.deepseek.com/api/create-chat-completion/). Keep the key in the server `.env` or secret manager, never in `VITE_*` variables or browser code. Changing the environment requires clearing Laravel's config cache or restarting the local server as appropriate.
+
+Ollama remains required for embeddings and knowledge synchronization even when DeepSeek generates the answers. Internal chat stays on Ollama by default. Selecting `deepseek` for internal chat sends the staff question and retrieved internal passages to DeepSeek; those passages can include deceased names, burial dates, and block identifiers. Enable that route only after the organization approves the data flow. A missing key, unknown provider, or upstream error fails closed and does not silently switch providers.
 
 Broad requests to summarize or list historical articles use only currently published articles from the application database. Specific knowledge questions continue to use Qdrant retrieval; both paths validate that cited articles are still published and current before sending them to the model.
 

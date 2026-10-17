@@ -5,7 +5,9 @@ namespace Tests\Feature\Assistant;
 use App\Models\HistoricalArticle;
 use App\Models\User;
 use App\Services\Assistant\AvailabilityRecommendationService;
+use App\Services\Assistant\AssistantChatRouter;
 use App\Services\Assistant\ChatService;
+use App\Services\Assistant\DeepSeekClient;
 use App\Services\Assistant\FamilyGraphService;
 use App\Services\Assistant\OllamaClient;
 use App\Services\Assistant\QdrantClient;
@@ -25,6 +27,7 @@ class ChatServiceArticleOverviewTest extends TestCase
             'assistant.qdrant.public_collection' => 'public_article_overview_test',
             'assistant.qdrant.result_limit' => 5,
             'assistant.qdrant.score_threshold' => 0.5,
+            'assistant.chat.providers.internal' => 'ollama',
         ]);
 
         $published = HistoricalArticle::create([
@@ -66,6 +69,7 @@ class ChatServiceArticleOverviewTest extends TestCase
 
         $service = new ChatService(
             $ollama,
+            new AssistantChatRouter($ollama, $this->createMock(DeepSeekClient::class)),
             $qdrant,
             new SensitiveDataRedactor(),
             $this->createMock(FamilyGraphService::class),

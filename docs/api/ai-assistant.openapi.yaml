@@ -246,4 +246,4 @@ components:
     RateLimited:
       description: Per-session or per-user assistant request limit reached.
     AssistantUnavailable:
-      description: Ollama or Qdrant is not configured or did not respond.
+      description: The selected chat provider, Ollama embedding service, or Qdrant is not configured or did not respond.

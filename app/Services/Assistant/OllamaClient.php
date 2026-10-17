@@ -6,7 +6,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
-class OllamaClient
+class OllamaClient implements ChatCompletionClient
 {
     public function embed(string $text): array
     {
