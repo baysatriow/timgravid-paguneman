@@ -22,7 +22,7 @@
                 : 'Akses Anda terbatas pada pengetahuan publik. Pertanyaan operasional keluarga, ketersediaan blok, identitas, kontak, dan pembayaran memerlukan role admin.',
             'welcomeMessage' => $assistantEnabled
                 ? 'Saya mencari jawaban pada sumber TIMGRAVID dan menampilkan rujukannya. Pemeriksaan operasional bersifat baca saja dan tidak mengubah data.'
-                : 'Layanan AI belum diaktifkan. Petugas sistem perlu menyiapkan Ollama, Qdrant, dan indeks pengetahuan sebelum percakapan tersedia.',
+                : 'Layanan AI belum diaktifkan. Petugas sistem perlu mengonfigurasi kunci OpenAI sebelum percakapan tersedia.',
             'suggestedPrompts' => $canAskOperational
                 ? ['Ringkas artikel sejarah yang tersedia', 'Periksa hubungan keluarga untuk [nama lengkap]', 'Ada blok tersedia di lokasi keluarga [nama lengkap]?']
                 : ['Ringkas artikel sejarah yang tersedia', 'Sumber apa yang dapat digunakan asisten?'],

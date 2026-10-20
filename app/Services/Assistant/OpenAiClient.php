@@ -6,7 +6,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
-class OpenAiClient implements ChatCompletionClient
+class OpenAiClient
 {
     private const RESPONSES_URL = 'https://api.openai.com/v1/responses';
 

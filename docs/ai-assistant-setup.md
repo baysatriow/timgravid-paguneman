@@ -2,7 +2,7 @@
 
 The active assistant uses the OpenAI API model `gpt-6-luna` for both public and staff chat. Laravel remains the only browser-facing API and handles authentication, authorization, redaction, source approval, deterministic operational lookups, and conversation storage. Chat history is kept in the TIMGRAVID database; requests use the OpenAI Responses API with `store=false`.
 
-Knowledge retrieval uses MySQL FULLTEXT over published historical articles and a bounded lookup over burial records explicitly approved for public use. It does not require Ollama, Qwen, Qdrant, Docker, or a GPU. SQLite and other non-MySQL test databases use a `LIKE` fallback.
+Knowledge retrieval uses MySQL FULLTEXT over published historical articles and a bounded lookup over burial records explicitly approved for public use. Retrieval runs inside Laravel and MySQL, with no separate model or vector-search service to deploy. SQLite and other non-MySQL test databases use a `LIKE` fallback.
 
 ## Configure the OpenAI API
 
@@ -36,8 +36,8 @@ MySQL receives a FULLTEXT index for `historical_articles`. Search matches publis
 
 Do not approve a burial record for public AI search until the organization has approved its publication. Public assistant responses cannot inspect availability, family relationships, or private transactions.
 
-## Local AI stack on hold
+## Active provider and retrieval
 
-The Qwen/Ollama and Qdrant code and deployment files remain in the repository for future work. They are not selected by runtime configuration, are not called by chat, and their knowledge sync is no longer scheduled. Do not start the local model stack for the active Luna integration. The old `assistant:sync-knowledge` command is retained only for the held local implementation.
+This branch uses the OpenAI API for model responses. Source retrieval remains inside Laravel and MySQL; it uses MySQL FULLTEXT for published articles and a bounded lookup for explicitly approved public burial records. It does not use a local model or a vector database. Operational checks remain deterministic, read-only Laravel queries.
 
 The Laravel chat API contract remains documented in [`docs/api/ai-assistant.openapi.yaml`](api/ai-assistant.openapi.yaml). Public chat is rate-limited to 6 requests/minute; staff chat is rate-limited to 20 requests/minute. Keep any production usage limits in the OpenAI project billing settings as well.

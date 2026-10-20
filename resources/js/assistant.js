@@ -275,7 +275,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!enabled) {
             setStatus('Layanan belum diaktifkan', 'offline');
-            showError('Petugas sistem perlu mengaktifkan Ollama dan Qdrant terlebih dahulu.');
+            showError('Petugas sistem perlu mengonfigurasi layanan OpenAI terlebih dahulu.');
         }
         loadHistory();
     });
