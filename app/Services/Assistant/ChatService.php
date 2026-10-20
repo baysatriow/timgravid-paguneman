@@ -13,9 +13,8 @@ use Throwable;
 class ChatService
 {
     public function __construct(
-        private readonly OllamaClient $ollama,
-        private readonly AssistantChatRouter $chatRouter,
-        private readonly QdrantClient $qdrant,
+        private readonly KnowledgeSearch $knowledgeSearch,
+        private readonly OpenAiClient $openAi,
         private readonly SensitiveDataRedactor $redactor,
         private readonly FamilyGraphService $familyGraph,
         private readonly AvailabilityRecommendationService $availability,
@@ -86,11 +85,7 @@ class ChatService
             }
         }
 
-        $collection = $audience === 'internal' && $isOperator
-            ? config('assistant.qdrant.internal_collection')
-            : config('assistant.qdrant.public_collection');
-
-        return $this->knowledgeReply($message, $collection, $audience, $user, $conversationId, $sessionHash);
+        return $this->knowledgeReply($message, $audience, $user, $conversationId, $sessionHash);
     }
 
     private function intent(string $message): string
@@ -228,7 +223,6 @@ class ChatService
 
     private function knowledgeReply(
         string $message,
-        string $collection,
         string $audience,
         ?User $user,
         ?string $conversationId,
@@ -236,8 +230,8 @@ class ChatService
     ): array {
         $passages = $this->isArticleOverviewQuery($message)
             ? $this->publishedArticlePassages()
-            : $this->searchKnowledgePassages($message, $collection);
-        $passages = $this->currentPassages($passages, $collection);
+            : $this->searchKnowledgePassages($message);
+        $passages = $this->currentPassages($passages);
 
         if ($passages === []) {
             return $this->result(
@@ -295,7 +289,7 @@ class ChatService
         }
 
         $messages[] = ['role' => 'user', 'content' => $message];
-        $answer = $this->redactor->redact($this->chatRouter->chat($audience, $messages));
+        $answer = $this->redactor->redact($this->openAi->chat($messages));
         $hasValidCitation = false;
         $answer = preg_replace_callback('/\[(\d+)\]/', function (array $match) use ($sources, &$hasValidCitation): string {
             $number = (int) $match[1];
@@ -319,16 +313,9 @@ class ChatService
         return $this->result($answer, array_values($sources));
     }
 
-    private function searchKnowledgePassages(string $message, string $collection): array
+    private function searchKnowledgePassages(string $message): array
     {
-        $vector = $this->ollama->embed($message);
-
-        return $this->qdrant->search(
-            $collection,
-            $vector,
-            (int) config('assistant.qdrant.result_limit', 5),
-            (float) config('assistant.qdrant.score_threshold', 0.5),
-        );
+        return $this->knowledgeSearch->search($message);
     }
 
     private function isArticleOverviewQuery(string $message): bool
@@ -343,7 +330,7 @@ class ChatService
             ->where('is_published', true)
             ->orderByDesc('updated_at')
             ->orderBy('id')
-            ->limit(max(1, (int) config('assistant.qdrant.result_limit', 5)))
+            ->limit(max(1, (int) config('assistant.search.result_limit', 5)))
             ->get(['id', 'title', 'summary', 'content', 'category', 'updated_at'])
             ->map(function (HistoricalArticle $article): array {
                 $content = collect([$article->title, $article->category, $article->summary, $article->content])
@@ -399,9 +386,6 @@ class ChatService
             return [];
         }
 
-        $collection = $audience === 'internal' && in_array($user?->role, ['admin', 'super_admin'], true)
-            ? (string) config('assistant.qdrant.internal_collection')
-            : (string) config('assistant.qdrant.public_collection');
         $entries = $conversation->messages()
             ->latest('id')
             ->limit(2)
@@ -425,7 +409,7 @@ class ChatService
                 }
 
                 if (! in_array($source['source_type'] ?? null, ['article', 'grave_record'], true)
-                    || ! $this->sourceIsCurrent($source, $collection)) {
+                    || ! $this->sourceIsCurrent($source)) {
                     return [];
                 }
             }
@@ -486,30 +470,34 @@ class ChatService
                 continue;
             }
 
-            $sources[$url] ??= [
+            $source = [
                 'title' => $this->redactor->redact($title),
                 'url' => $url,
                 'excerpt' => $this->redactor->redact((string) ($payload['excerpt'] ?? '')),
-                'score' => (float) ($passage['score'] ?? 0),
                 'source_type' => $payload['source_type'] ?? null,
                 'source_id' => $payload['source_id'] ?? null,
                 'source_updated_at' => $payload['source_updated_at'] ?? null,
             ];
+
+            if (isset($passage['score']) && is_numeric($passage['score'])) {
+                $source['score'] = (float) $passage['score'];
+            }
+
+            $sources[$url] ??= $source;
         }
 
         return $sources;
     }
 
-    private function currentPassages(array $passages, string $collection): array
+    private function currentPassages(array $passages): array
     {
         $approvedCache = [];
 
-        return array_values(array_filter($passages, function (array $passage) use ($collection, &$approvedCache): bool {
+        return array_values(array_filter($passages, function (array $passage) use (&$approvedCache): bool {
             $payload = $passage['payload'] ?? [];
             $key = implode(':', [
                 $payload['source_type'] ?? '',
                 $payload['source_id'] ?? '',
-                $collection,
                 $payload['source_updated_at'] ?? '',
             ]);
 
@@ -517,11 +505,11 @@ class ChatService
                 return $approvedCache[$key];
             }
 
-            return $approvedCache[$key] = $this->sourceIsCurrent($payload, $collection);
+            return $approvedCache[$key] = $this->sourceIsCurrent($payload);
         }));
     }
 
-    private function sourceIsCurrent(array $source, string $collection): bool
+    private function sourceIsCurrent(array $source): bool
     {
         $type = $source['source_type'] ?? null;
         $sourceId = $source['source_id'] ?? null;
@@ -544,11 +532,8 @@ class ChatService
             $query = Order::query()
                 ->whereKey($sourceId)
                 ->whereNotNull('burial_date')
-                ->where('status', '!=', 'cancelled');
-
-            if ($collection === (string) config('assistant.qdrant.public_collection')) {
-                $query->where('assistant_public_approved', true);
-            }
+                ->where('status', '!=', 'cancelled')
+                ->where('assistant_public_approved', true);
 
             $record = $query->first(['id', 'updated_at']);
 

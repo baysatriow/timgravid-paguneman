@@ -5,12 +5,10 @@ namespace Tests\Feature\Assistant;
 use App\Models\HistoricalArticle;
 use App\Models\User;
 use App\Services\Assistant\AvailabilityRecommendationService;
-use App\Services\Assistant\AssistantChatRouter;
 use App\Services\Assistant\ChatService;
-use App\Services\Assistant\DeepSeekClient;
 use App\Services\Assistant\FamilyGraphService;
-use App\Services\Assistant\OllamaClient;
-use App\Services\Assistant\QdrantClient;
+use App\Services\Assistant\KnowledgeSearch;
+use App\Services\Assistant\OpenAiClient;
 use App\Services\Assistant\SensitiveDataRedactor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -23,11 +21,7 @@ class ChatServiceArticleOverviewTest extends TestCase
     {
         config([
             'assistant.enabled' => true,
-            'assistant.qdrant.internal_collection' => 'internal_article_overview_test',
-            'assistant.qdrant.public_collection' => 'public_article_overview_test',
-            'assistant.qdrant.result_limit' => 5,
-            'assistant.qdrant.score_threshold' => 0.5,
-            'assistant.chat.providers.internal' => 'ollama',
+            'assistant.search.result_limit' => 5,
         ]);
 
         $published = HistoricalArticle::create([
@@ -50,9 +44,8 @@ class ChatServiceArticleOverviewTest extends TestCase
             'is_featured' => false,
         ]);
 
-        $ollama = $this->createMock(OllamaClient::class);
-        $ollama->expects($this->never())->method('embed');
-        $ollama->expects($this->once())
+        $openAi = $this->createMock(OpenAiClient::class);
+        $openAi->expects($this->once())
             ->method('chat')
             ->with($this->callback(function (array $messages): bool {
                 $systemMessage = (string) ($messages[0]['content'] ?? '');
@@ -64,13 +57,9 @@ class ChatServiceArticleOverviewTest extends TestCase
             }))
             ->willReturn('Gapura lama dibangun pada tahun 1920 [1].');
 
-        $qdrant = $this->createMock(QdrantClient::class);
-        $qdrant->expects($this->never())->method('search');
-
         $service = new ChatService(
-            $ollama,
-            new AssistantChatRouter($ollama, $this->createMock(DeepSeekClient::class)),
-            $qdrant,
+            new KnowledgeSearch(new SensitiveDataRedactor()),
+            $openAi,
             new SensitiveDataRedactor(),
             $this->createMock(FamilyGraphService::class),
             $this->createMock(AvailabilityRecommendationService::class),

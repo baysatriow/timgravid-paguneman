@@ -2,11 +2,11 @@
 
 return [
     'enabled' => (bool) env('ASSISTANT_ENABLED', false),
-    'chat' => [
-        'providers' => [
-            'public' => env('ASSISTANT_PUBLIC_CHAT_PROVIDER', 'ollama'),
-            'internal' => env('ASSISTANT_INTERNAL_CHAT_PROVIDER', 'ollama'),
-        ],
+    'openai' => [
+        'api_key' => env('OPENAI_API_KEY'),
+        'model' => env('ASSISTANT_OPENAI_MODEL', 'gpt-6-luna'),
+        'timeout' => (int) env('ASSISTANT_OPENAI_TIMEOUT', 60),
+        'max_output_tokens' => (int) env('ASSISTANT_OPENAI_MAX_OUTPUT_TOKENS', 500),
     ],
     'ollama' => [
         'url' => rtrim((string) env('ASSISTANT_OLLAMA_URL', 'http://127.0.0.1:11434'), '/'),
@@ -17,12 +17,6 @@ return [
         'timeout' => (int) env('ASSISTANT_TIMEOUT', 90),
         'keep_alive' => env('ASSISTANT_KEEP_ALIVE', '30s'),
     ],
-    'deepseek' => [
-        'api_key' => env('ASSISTANT_DEEPSEEK_API_KEY'),
-        'model' => env('ASSISTANT_DEEPSEEK_MODEL', 'deepseek-flash'),
-        'timeout' => (int) env('ASSISTANT_DEEPSEEK_TIMEOUT', 60),
-        'max_output_tokens' => (int) env('ASSISTANT_DEEPSEEK_MAX_OUTPUT_TOKENS', 500),
-    ],
     'qdrant' => [
         'url' => rtrim((string) env('ASSISTANT_QDRANT_URL', 'http://127.0.0.1:6333'), '/'),
         'api_key' => env('ASSISTANT_QDRANT_API_KEY'),
@@ -31,6 +25,9 @@ return [
         'vector_size' => (int) env('ASSISTANT_VECTOR_SIZE', 1024),
         'score_threshold' => (float) env('ASSISTANT_SCORE_THRESHOLD', 0.5),
         'result_limit' => (int) env('ASSISTANT_RESULT_LIMIT', 5),
+    ],
+    'search' => [
+        'result_limit' => (int) env('ASSISTANT_SEARCH_RESULT_LIMIT', 5),
     ],
     'index' => [
         'chunk_size' => (int) env('ASSISTANT_CHUNK_SIZE', 1600),
