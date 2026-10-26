@@ -33,4 +33,33 @@ class AssistantConversationAuthorizationTest extends TestCase
         $response->assertNoContent();
         $this->assertDatabaseMissing('assistant_conversations', ['id' => $conversation->id]);
     }
+
+    public function test_an_internal_conversation_owner_can_clear_all_their_conversations(): void
+    {
+        $user = User::create([
+            'name' => 'Test Operator',
+            'email' => 'assistant-owner2@example.test',
+            'password' => 'password',
+            'role' => 'super_admin',
+        ]);
+        $conversation1 = AssistantConversation::create([
+            'uuid' => (string) Str::uuid(),
+            'user_id' => $user->id,
+            'audience' => 'internal',
+            'title' => 'Percakapan uji 1',
+        ]);
+        $conversation2 = AssistantConversation::create([
+            'uuid' => (string) Str::uuid(),
+            'user_id' => $user->id,
+            'audience' => 'internal',
+            'title' => 'Percakapan uji 2',
+        ]);
+
+        $response = $this->actingAs($user)
+            ->deleteJson(route('assistant.internal.history.clear'));
+
+        $response->assertNoContent();
+        $this->assertDatabaseMissing('assistant_conversations', ['id' => $conversation1->id]);
+        $this->assertDatabaseMissing('assistant_conversations', ['id' => $conversation2->id]);
+    }
 }

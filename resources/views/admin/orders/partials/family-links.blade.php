@@ -14,7 +14,7 @@
         @method('PATCH')
         <div>
             <h3 class="font-bold text-slate-800">Persetujuan publikasi informasi makam</h3>
-            <p class="text-xs text-slate-500 mt-1">Nama, tanggal pemakaman, lokasi, dan blok dapat dipakai pada jawaban asisten publik setelah yayasan menyetujui.</p>
+            <p class="text-xs text-slate-500 mt-1">Nama, tanggal pemakaman, lokasi, dan blok dapat dipakai pada jawaban asisten publik setelah yayasan menyetujui. Relasi keluarga publik hanya ditampilkan jika setiap catatan makam yang terhubung juga disetujui.</p>
         </div>
         <input type="hidden" name="approved" value="0">
         <label class="flex items-start gap-3 text-sm text-slate-700">

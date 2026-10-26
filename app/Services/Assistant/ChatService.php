@@ -6,19 +6,24 @@ use App\Models\AssistantConversation;
 use App\Models\HistoricalArticle;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\GraveBlockStackingPolicy;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Throwable;
 
 class ChatService
 {
+    private readonly OperationalDataReader $operationalData;
+
     public function __construct(
         private readonly KnowledgeSearch $knowledgeSearch,
         private readonly OpenAiClient $openAi,
         private readonly SensitiveDataRedactor $redactor,
         private readonly FamilyGraphService $familyGraph,
         private readonly AvailabilityRecommendationService $availability,
+        ?OperationalDataReader $operationalData = null,
     ) {
+        $this->operationalData = $operationalData ?? new OperationalDataReader();
     }
 
     public function reply(
@@ -33,6 +38,8 @@ class ChatService
         }
 
         $isOperator = in_array($user?->role, ['admin', 'super_admin'], true);
+        $canReadStaffRecords = in_array($user?->role, ['admin', 'super_admin', 'approver', 'pengawas'], true);
+        $canReadBlockStatus = in_array($user?->role, ['admin', 'super_admin', 'pengawas'], true);
         $intent = $this->intent($message);
 
         if ($intent === 'general' && $audience === 'internal' && $isOperator) {
@@ -42,11 +49,15 @@ class ChatService
         $message = $this->redactor->redact($message);
 
         if ($audience === 'public') {
-            if ($intent === 'family') {
+            if ($intent === 'capabilities') {
                 return $this->result(
-                    'Informasi hubungan keluarga tidak tersedia melalui asisten publik. Silakan hubungi petugas yayasan.',
+                    'Saya dapat mencari dan merangkum artikel sejarah, catatan makam, serta hubungan keluarga terverifikasi yang sudah disetujui yayasan untuk publik. Asisten publik tidak memeriksa status operasional blok, pesanan, penanggung jawab, atau perpanjangan.',
                     [],
                 );
+            }
+
+            if ($intent === 'family') {
+                return $this->publicFamilyReply($message);
             }
 
             if ($intent === 'availability') {
@@ -62,9 +73,31 @@ class ChatService
                     [],
                 );
             }
+
+            if (in_array($intent, ['block_status', 'orders', 'customers', 'renewals'], true)) {
+                return $this->result(
+                    'Data operasional hanya dapat diperiksa melalui Asisten AI internal oleh staf yang berwenang.',
+                    [],
+                );
+            }
         }
 
-        if ($audience === 'internal' && ! $isOperator && $intent !== 'general') {
+        if ($audience === 'internal' && $intent === 'capabilities') {
+            return $this->capabilitiesReply($isOperator, $canReadStaffRecords, $canReadBlockStatus);
+        }
+
+        $restrictedIntents = ['family', 'availability', 'sensitive'];
+        $staffRecordIntents = ['orders', 'customers', 'renewals'];
+
+        if ($audience === 'internal' && ! $isOperator && in_array($intent, $restrictedIntents, true)) {
+            throw new AuthorizationException('Role Anda tidak memiliki akses ke pertanyaan operasional ini.');
+        }
+
+        if ($audience === 'internal' && ! $canReadStaffRecords && in_array($intent, $staffRecordIntents, true)) {
+            throw new AuthorizationException('Role Anda tidak memiliki akses ke pertanyaan operasional ini.');
+        }
+
+        if ($audience === 'internal' && $intent === 'block_status' && ! $canReadBlockStatus) {
             throw new AuthorizationException('Role Anda tidak memiliki akses ke pertanyaan operasional ini.');
         }
 
@@ -85,6 +118,15 @@ class ChatService
             }
         }
 
+        if ($audience === 'internal'
+            && (($intent === 'block_status' && $canReadBlockStatus)
+                || (in_array($intent, $staffRecordIntents, true) && $canReadStaffRecords))) {
+            $answer = $this->operationalData->answer($intent, $message);
+            $source = $this->operationalSource($intent, $message, $isOperator);
+
+            return $this->result($answer, [$source]);
+        }
+
         return $this->knowledgeReply($message, $audience, $user, $conversationId, $sessionHash);
     }
 
@@ -94,16 +136,105 @@ class ChatService
             return 'sensitive';
         }
 
-        if (preg_match('/\b(?:ketersediaan|reservasi|booking|pesan blok|status blok)\b/iu', $message)
-            || preg_match('/\b(?:blok(?: makam)?|lokasi)\b.{0,50}\b(?:tersedia|kosong)\b|\b(?:tersedia|kosong)\b.{0,50}\b(?:blok(?: makam)?|lokasi)\b/iu', $message)) {
+        if (preg_match('/\b(?:bisa\s+apa|apa\s+(?:saja\s+)?(?:yang\s+)?(?:bisa|dapat)|kemampuan\s+asisten|fitur\s+asisten|bantuan\s+asisten)\b/iu', $message)) {
+            return 'capabilities';
+        }
+
+        if (preg_match('/\b(?:perpanjangan|renewal|masa\s+berlaku\s+makam)\b/iu', $message)) {
+            return 'renewals';
+        }
+
+        if (preg_match('/\b(?:penanggung\s+jawab|customer|pj)\b/iu', $message)) {
+            return 'customers';
+        }
+
+        if (preg_match('/\b(?:lokasi\s+keluarga|anggota\s+keluarga|almarhum(?:ah)?|nama\s+lengkap)\b/iu', $message)
+            && preg_match('/\b(?:ketersediaan|reservasi|booking|pesan\s+blok|blok|makam|tersedia|kosong)\b/iu', $message)) {
             return 'availability';
         }
 
-        if (preg_match('/\b(?:silsilah|kerabat|keluarga|hubungan keluarga|saudara|orang tua|anak dari)\b/iu', $message)) {
+        if (preg_match('/\b(?:silsilah|kerabat|keluarga|hubungan keluarga|saudara|orang tua|anak dari)\b/iu', $message)
+            && ! preg_match('/\b(?:blok|tersedia|kosong|ketersediaan)\b/iu', $message)) {
             return 'family';
         }
 
+        if (preg_match('/\b(?:pesanan|order)\b/iu', $message)) {
+            return 'orders';
+        }
+
+        if (preg_match('/\b(?:blok|blok\s+makam|makam)\b/iu', $message)
+            && preg_match('/\b(?:status|tersedia|kosong|dipesan|terisi|penuh|jumlah|berapa|rekap|daftar|data|sisa|mana)\b/iu', $message)) {
+            return 'block_status';
+        }
+
+        if (preg_match('/\b(?:ketersediaan|reservasi|booking|pesan\s+blok|status\s+blok)\b/iu', $message)) {
+            return 'block_status';
+        }
+
         return 'general';
+    }
+
+    private function capabilitiesReply(bool $isOperator, bool $canReadStaffRecords, bool $canReadBlockStatus): array
+    {
+        if (! $canReadStaffRecords && ! $canReadBlockStatus) {
+            return $this->result(
+                'Untuk role Anda, Asisten AI membantu mencari dan merangkum artikel sejarah terbit serta catatan makam yang disetujui. Pemeriksaan pesanan, penanggung jawab, dan perpanjangan tersedia bagi staf; pemeriksaan blok hanya tersedia bagi admin, super admin, dan pengawas.',
+                [],
+            );
+        }
+
+        $roleLabel = $isOperator ? 'admin dan super admin' : ($canReadBlockStatus ? 'pengawas' : 'approver');
+        $answer = 'Untuk ' . $roleLabel . ', Asisten AI dapat merangkum atau mencari artikel sejarah dan catatan makam yang disetujui; ';
+
+        if ($isOperator) {
+            $answer .= 'memeriksa hubungan keluarga terverifikasi dan saran ketersediaan; ';
+        }
+
+        if ($canReadBlockStatus) {
+            $answer .= 'membaca rekap status blok dan mencari satu ID blok; ';
+        }
+
+        if ($canReadStaffRecords) {
+            $answer .= 'merangkum pesanan atau mencari pesanan berdasarkan ID/nama almarhum; merangkum penanggung jawab atau mencari nama dan jumlah pesanan; serta merangkum atau mencari status pengajuan perpanjangan.';
+        }
+
+        $answer .= ' Pemeriksaan data operasional dibaca langsung dari database dan bersifat baca saja. NIK, kontak, alamat, kontak darurat, dokumen, catatan pemeriksaan, serta rincian tagihan tidak ditampilkan.';
+
+        $sources = [];
+
+        if ($canReadBlockStatus) {
+            $sources[] = $this->operationalSource('block_status', '', $isOperator);
+        }
+
+        if ($canReadStaffRecords) {
+            $sources[] = $this->operationalSource('orders', '', $isOperator);
+            $sources[] = $this->operationalSource('customers', '', $isOperator);
+            $sources[] = $this->operationalSource('renewals', '', $isOperator);
+        }
+
+        return $this->result($answer, $sources);
+    }
+
+    private function operationalSource(string $intent, string $message, bool $canOpenBlockPage = true): array
+    {
+        [$title, $routeName] = match ($intent) {
+            'block_status' => ['Status Blok Makam', 'blocks.index'],
+            'orders' => ['Data Pesanan', 'orders.index'],
+            'customers' => ['Data Penanggung Jawab', 'customers.index'],
+            'renewals' => ['Perpanjangan Makam', 'grave-renewals.index'],
+            default => ['Asisten AI', 'assistant.internal'],
+        };
+
+        return [
+            'title' => $title,
+            'url' => $intent === 'block_status' && ! $canOpenBlockPage
+                ? route('assistant.internal')
+                : route($routeName),
+            'excerpt' => $message === ''
+                ? 'Halaman operasional sumber data yang dapat diperiksa.'
+                : 'Data dibaca langsung oleh Laravel saat pemeriksaan; rincian operasional tidak dikirim ke model.',
+            'scope' => 'operational',
+        ];
     }
 
     private function familyReply(string $message): array
@@ -143,6 +274,52 @@ class ChatService
         return $this->result($answer, $sources);
     }
 
+    private function publicFamilyReply(string $message): array
+    {
+        $order = $this->resolveOrder($message, publicOnly: true);
+
+        if (! $order) {
+            return $this->result(
+                'Saya belum menemukan catatan keluarga yang cocok dan telah disetujui untuk publik. Coba gunakan nama lengkap yang sudah dipublikasikan atau hubungi petugas yayasan.',
+                [],
+            );
+        }
+
+        $trace = $this->familyGraph->trace($order, 3, publicOnly: true);
+
+        if ($trace['members'] === []) {
+            return $this->result(
+                'Belum ada hubungan keluarga terverifikasi yang disetujui untuk ditampilkan kepada publik.',
+                [$this->publicOrderSource($order)],
+            );
+        }
+
+        $relationshipLines = collect($trace['links'])
+            ->map(fn (array $link): string => $link['from']->deceased_name . ' — '
+                . $this->relationshipLabel($link['relationship_type']) . ' — '
+                . $link['to']->deceased_name)
+            ->unique()
+            ->take(20)
+            ->values();
+        $truncated = count($trace['links']) > $relationshipLines->count();
+        $answer = 'Tautan keluarga yang terverifikasi dan disetujui untuk publik di sekitar ' . $order->deceased_name
+            . ' (maksimal tiga tingkat; label dicatat dari makam pertama ke makam kedua): '
+            . $relationshipLines->implode('; ')
+            . '. Tautan ini telah diverifikasi petugas.';
+
+        if ($truncated) {
+            $answer .= ' Daftar dibatasi hingga 20 nama.';
+        }
+
+        $sources = [$this->publicOrderSource($order)];
+
+        foreach (collect($trace['members'])->take(20) as $member) {
+            $sources[] = $this->publicOrderSource($member);
+        }
+
+        return $this->result($answer, $sources);
+    }
+
     private function availabilityReply(string $message): array
     {
         $order = $this->resolveOrder($message);
@@ -155,48 +332,69 @@ class ChatService
         }
 
         $trace = $this->familyGraph->trace($order, 3);
-        $suggestions = [];
+        $recommendation = $this->availability->suggestForFamily($order, $trace['members']);
+        $checkedAt = $recommendation['checked_at'];
+        $historyLines = collect($recommendation['history'])->map(function (array $history): string {
+            $blocks = collect($history['blocks'])
+                ->take(8)
+                ->map(fn (array $block): string => $block['id'] . ' (' . $block['status_label'] . ')')
+                ->implode(', ');
+            $suffix = $blocks !== '' ? '; blok: ' . $blocks : '';
 
-        foreach ($trace['members'] as $member) {
-            $suggestion = $this->availability->suggest($member);
+            return $history['location_name'] . ' (' . $history['burial_count'] . ' catatan keluarga' . $suffix . ')';
+        })->all();
+        $recommendationLines = collect($recommendation['recommendations'])->map(function (array $item): string {
+            $blockIds = $item['blocks']->pluck('id')->implode(', ');
+            $reason = $item['reason'] === 'family_history' ? 'prioritas riwayat keluarga' : 'alternatif tersedia';
 
-            if ($suggestion['location'] && $suggestion['blocks']->isNotEmpty()) {
-                $suggestions[] = $suggestion;
-            }
+            return $item['location_name'] . ' (' . $reason . '): ' . $blockIds;
+        })->all();
+        $stackingLines = collect($recommendation['stacking_candidates'])->map(fn (array $item): string =>
+            $item['block_id'] . ' di ' . $item['location_name'] . ' (' . $item['active_burial_count'] . '/' . GraveBlockStackingPolicy::MAX_BURIALS_PER_BLOCK
+                . ' jenazah; terakhir ' . Carbon::parse($item['latest_burial_at'])->format('d-m-Y') . ')'
+        )->all();
+
+        $parts = [];
+
+        if ($trace['members'] === []) {
+            $parts[] = 'Belum ada tautan keluarga lain yang terverifikasi; pemeriksaan memakai catatan makam yang disebut.';
         }
 
-        if ($suggestions === []) {
-            $answer = $trace['members'] === []
-                ? 'Tidak ada saran lokasi yang dapat diberikan karena belum ada hubungan keluarga terverifikasi untuk ' . $order->deceased_name . '.'
-                : 'Tidak ditemukan blok berstatus tersedia pada lokasi anggota keluarga yang terverifikasi untuk ' . $order->deceased_name . '.';
-
-            return $this->result($answer, [$this->orderSource($order, 'operational')]);
+        if ($historyLines !== []) {
+            $parts[] = 'Riwayat penggunaan keluarga: ' . implode('; ', $historyLines) . '.';
         }
 
-        $lines = [];
-        $sources = [$this->orderSource($order, 'operational')];
-        $checkedAt = now();
-
-        foreach ($suggestions as $suggestion) {
-            $blockIds = $suggestion['blocks']->pluck('id')->implode(', ');
-            $lines[] = $suggestion['location']->name . ' (lokasi keluarga terverifikasi): ' . $blockIds;
-            $sources[] = $this->orderSource($suggestion['family_order'], 'operational');
-            $sources[] = [
-                'title' => 'Ketersediaan blok di ' . $suggestion['location']->name,
-                'url' => url('/app/master-data/blok-makam'),
-                'excerpt' => 'Status blok tersedia saat diperiksa pada ' . $suggestion['checked_at']->format('d-m-Y H:i') . '.',
-                'scope' => 'operational',
-            ];
+        if ($recommendationLines !== []) {
+            $parts[] = 'Blok baru yang berstatus tersedia pada ' . $checkedAt->format('d-m-Y H:i') . ': ' . implode('; ', $recommendationLines) . '.';
+        } else {
+            $parts[] = 'Tidak ada blok baru berstatus tersedia pada lokasi keluarga maupun lokasi alternatif saat pemeriksaan ' . $checkedAt->format('d-m-Y H:i') . '.';
         }
 
-        $answer = 'Pada pemeriksaan ' . $checkedAt->format('d-m-Y H:i') . ', blok berstatus tersedia di lokasi anggota keluarga yang terverifikasi: '
-            . implode('; ', array_unique($lines))
-            . '. Status dapat berubah dan saran ini tidak membuat pemesanan atau menentukan kelayakan.';
+        if ($stackingLines !== []) {
+            $parts[] = 'Blok yang berpotensi untuk ditinjau petugas: ' . implode('; ', $stackingLines) . '. Ini belum merupakan persetujuan penumpukan.';
+        }
 
-        return $this->result($answer, $sources);
+        $parts[] = 'Penumpukan mengikuti aturan pemesanan aktif: penanggung jawab terdaftar harus sama, maksimal '
+            . GraveBlockStackingPolicy::MAX_BURIALS_PER_BLOCK . ' jenazah per blok, dan jarak minimal '
+            . GraveBlockStackingPolicy::MINIMUM_YEARS_BETWEEN_BURIALS . ' tahun dari pemakaman terakhir. Tanggal rencana dan kelayakan akhir harus diperiksa petugas; saran ini tidak membuat pemesanan.';
+
+        $sources = collect([$order, ...$trace['members']])
+            ->unique('id')
+            ->take(5)
+            ->map(fn (Order $familyOrder): array => $this->orderSource($familyOrder, 'operational'))
+            ->values()
+            ->all();
+        $sources[] = [
+            'title' => 'Status blok makam',
+            'url' => route('blocks.index'),
+            'excerpt' => 'Riwayat keluarga dan status blok dibaca langsung dari database saat pemeriksaan.',
+            'scope' => 'operational',
+        ];
+
+        return $this->result(implode(' ', $parts), $sources);
     }
 
-    private function resolveOrder(string $message): ?Order
+    private function resolveOrder(string $message, bool $publicOnly = false): ?Order
     {
         $nameQuery = preg_replace(
             '/\b(?:tolong|mohon|periksa|cek|cari|siapa|apakah|ada|untuk|tentang|bagaimana|hubungan|keluarga|kerabat|silsilah|saudara|orang tua|anak dari|almarhum|almarhumah|jenazah|makam|blok|tersedia|ketersediaan|kosong|reservasi|booking|rekomendasi|lokasi|di|pada|dengan|dan|yang|ke|dari|saran|nama|lengkap)\b/iu',
@@ -210,12 +408,31 @@ class ChatService
             return null;
         }
 
-        $matches = Order::query()
+        $query = Order::query()
             ->whereNotNull('burial_date')
             ->where('status', '!=', 'cancelled')
+            ->with('block.location');
+
+        if ($publicOnly) {
+            $query->where('assistant_public_approved', true);
+        }
+
+        $exactMatches = (clone $query)
+            ->whereRaw('LOWER(deceased_name) = ?', [mb_strtolower($nameQuery)])
+            ->limit(2)
+            ->get();
+
+        if ($exactMatches->count() === 1) {
+            return $exactMatches->first();
+        }
+
+        if ($exactMatches->count() > 1) {
+            return null;
+        }
+
+        $matches = (clone $query)
             ->whereRaw('LOWER(deceased_name) LIKE ?', ['%' . mb_strtolower($nameQuery) . '%'])
-            ->with('block.location')
-            ->limit(3)
+            ->limit(2)
             ->get();
 
         return $matches->count() === 1 ? $matches->first() : null;
@@ -571,6 +788,39 @@ class ChatService
             'source_id' => (string) $order->id,
             'source_updated_at' => $order->updated_at?->toISOString(),
         ];
+    }
+
+    private function publicOrderSource(Order $order): array
+    {
+        $order->loadMissing('block.location');
+        $excerpt = collect([
+            'Nama almarhum: ' . $order->deceased_name,
+            'Tanggal pemakaman: ' . $order->burial_date?->format('d-m-Y'),
+            'Lokasi: ' . $order->block?->location?->name,
+            'Blok: ' . $order->block_id,
+        ])->filter(fn ($value) => is_string($value) && trim($value) !== '')->implode(' · ');
+
+        return [
+            'title' => $order->deceased_name,
+            'url' => route('assistant.public.source.grave', $order->id),
+            'excerpt' => $this->redactor->redact($excerpt),
+            'scope' => 'public',
+            'source_type' => 'grave_record',
+            'source_id' => (string) $order->id,
+            'source_updated_at' => $order->updated_at?->toISOString(),
+        ];
+    }
+
+    private function relationshipLabel(string $type): string
+    {
+        return match ($type) {
+            'orang_tua' => 'orang tua',
+            'anak' => 'anak',
+            'pasangan' => 'pasangan',
+            'saudara' => 'saudara',
+            'kerabat_lain' => 'kerabat lain',
+            default => 'kerabat',
+        };
     }
 
     private function result(string $answer, array $sources): array

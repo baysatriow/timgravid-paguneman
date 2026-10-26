@@ -6,7 +6,7 @@ use App\Models\FamilyRelationship;
 use App\Models\Order;
 class FamilyGraphService
 {
-    public function trace(Order $order, int $maxDepth = 3): array
+    public function trace(Order $order, int $maxDepth = 3, bool $publicOnly = false): array
     {
         $maxDepth = min(max(0, $maxDepth), 3);
         $visited = [(string) $order->id => $order];
@@ -20,8 +20,20 @@ class FamilyGraphService
                 ->where(function ($query) use ($frontier): void {
                     $query->whereIn('order_id', $frontier)->orWhereIn('related_order_id', $frontier);
                 })
-                ->whereHas('order', fn ($query) => $query->whereNotNull('burial_date')->where('status', '!=', 'cancelled'))
-                ->whereHas('relatedOrder', fn ($query) => $query->whereNotNull('burial_date')->where('status', '!=', 'cancelled'))
+                ->whereHas('order', function ($query) use ($publicOnly): void {
+                    $query->whereNotNull('burial_date')->where('status', '!=', 'cancelled');
+
+                    if ($publicOnly) {
+                        $query->where('assistant_public_approved', true);
+                    }
+                })
+                ->whereHas('relatedOrder', function ($query) use ($publicOnly): void {
+                    $query->whereNotNull('burial_date')->where('status', '!=', 'cancelled');
+
+                    if ($publicOnly) {
+                        $query->where('assistant_public_approved', true);
+                    }
+                })
                 ->with([
                     'order.block.location',
                     'relatedOrder.block.location',

@@ -9,7 +9,7 @@
             <div class="max-w-3xl">
                 <p class="text-sm text-[#dec28b]">Arsip dan informasi yayasan</p>
                 <h1 class="mt-3 font-serif text-4xl md:text-5xl leading-tight text-[#fbf6e9]">Ruang bertanya TIMGRAVID</h1>
-                <p class="mt-5 max-w-2xl text-sm md:text-base leading-7 text-[#e1e7dc]">Tanyakan sejarah Timbanganten dan informasi makam yang telah disetujui untuk dibagikan. Jawaban merujuk pada sumber yang tersedia.</p>
+                <p class="mt-5 max-w-2xl text-sm md:text-base leading-7 text-[#e1e7dc]">Tanyakan sejarah Timbanganten, catatan makam, dan tautan keluarga terverifikasi yang telah disetujui yayasan untuk dibagikan.</p>
             </div>
         </div>
     </section>
@@ -20,9 +20,9 @@
                 'assistantEnabled' => $assistantEnabled,
                 'audienceLabel' => 'Layanan informasi publik',
                 'conversationTitle' => 'Tanya tentang sejarah dan makam',
-                'privacyNotice' => 'Jangan masukkan NIK, nomor telepon, alamat, atau informasi pribadi. Asisten publik tidak memeriksa ketersediaan blok maupun hubungan keluarga.',
-                'welcomeMessage' => 'Saya membantu mencari informasi dari artikel sejarah terbit dan catatan makam yang telah disetujui yayasan. Jika sumbernya tidak cukup, saya akan menyampaikannya.',
-                'suggestedPrompts' => ['Ceritakan sejarah Timbanganten', 'Apa saja sumber sejarah yang tersedia?', 'Bagaimana cara membaca arsip makam?'],
+                'privacyNotice' => 'Jangan masukkan NIK, nomor telepon, alamat, atau informasi pribadi. Hubungan keluarga hanya ditampilkan dari tautan terverifikasi jika semua catatan makam terkait disetujui yayasan. Status blok dan data operasional tetap terbatas untuk staf.',
+                'welcomeMessage' => 'Saya membantu mencari artikel sejarah, catatan makam, dan tautan keluarga terverifikasi yang telah disetujui yayasan. Jika sumbernya tidak cukup, saya akan menyampaikannya.',
+                'suggestedPrompts' => ['Ceritakan sejarah Timbanganten', 'Hubungan keluarga dari [nama lengkap]?', 'Apa saja sumber sejarah yang tersedia?'],
                 'chatUrl' => route('assistant.public.chat'),
                 'historyUrl' => route('assistant.public.history'),
                 'conversationUrl' => url('/asisten-ai/history'),

@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const historyList = root.querySelector('[data-history-list]');
         const historyEmpty = root.querySelector('[data-history-empty]');
         const clearButton = root.querySelector('[data-clear-chat]');
+        const clearAllHistoryButton = root.querySelector('[data-clear-all-history]');
         const status = root.querySelector('[data-assistant-status]');
         const statusDot = root.querySelector('[data-status-dot]');
         const errorBox = root.querySelector('[data-error]');
@@ -156,25 +157,93 @@ document.addEventListener('DOMContentLoaded', () => {
             return body;
         }
 
+        async function deleteConversationById(id, title = '') {
+            let confirmed = false;
+            if (window.Swal) {
+                const result = await Swal.fire({
+                    title: 'Hapus Percakapan?',
+                    text: title ? `Percakapan "${title}" akan dihapus permanen.` : 'Percakapan ini akan dihapus permanen.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Hapus',
+                    cancelButtonText: 'Batal',
+                    confirmButtonColor: '#b91c1c'
+                });
+                confirmed = result.isConfirmed;
+            } else {
+                confirmed = window.confirm('Hapus percakapan ini dari riwayat?');
+            }
+
+            if (!confirmed) return;
+
+            try {
+                await api(`${root.dataset.deleteUrl}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+                if (conversationId === id) {
+                    resetTranscript();
+                }
+                await loadHistory();
+                if (window.Swal) {
+                    Swal.fire({
+                        title: 'Berhasil!',
+                        text: 'Percakapan telah dihapus.',
+                        icon: 'success',
+                        timer: 1200,
+                        showConfirmButton: false
+                    });
+                }
+            } catch (error) {
+                showError(error.message || 'Riwayat tidak dapat dihapus.');
+            }
+        }
+
         async function loadHistory() {
             try {
                 const data = await api(root.dataset.historyUrl);
                 historyList.replaceChildren();
                 const conversations = Array.isArray(data?.conversations) ? data.conversations : [];
                 historyEmpty.classList.toggle('hidden', conversations.length > 0);
+                if (clearAllHistoryButton) {
+                    clearAllHistoryButton.classList.toggle('hidden', conversations.length === 0);
+                }
 
                 conversations.forEach((conversation) => {
+                    const itemContainer = document.createElement('div');
+                    itemContainer.dataset.conversationItem = conversation.id;
+                    itemContainer.className = 'group relative flex items-center justify-between w-full rounded-xl transition duration-150 hover:bg-slate-100 mb-1';
+                    if (conversation.id === conversationId) {
+                        itemContainer.classList.add('bg-slate-200/90', 'font-semibold');
+                    }
+
                     const button = document.createElement('button');
                     button.type = 'button';
                     button.dataset.conversation = conversation.id;
-                    button.className = 'w-full text-left px-3 py-2.5 text-xs leading-relaxed text-[#5e6258] hover:bg-[#ebe7dc] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a17d43]';
+                    button.className = 'flex-1 min-w-0 text-left px-3 py-2 text-xs leading-relaxed text-slate-700 truncate focus-visible:outline-none';
+                    button.title = conversation.title || 'Percakapan tanpa judul';
                     button.textContent = conversation.title || 'Percakapan tanpa judul';
-                    button.addEventListener('click', () => openConversation(conversation.id, button));
-                    historyList.append(button);
+                    button.addEventListener('click', () => {
+                        openConversation(conversation.id, button);
+                        window.dispatchEvent(new CustomEvent('close-assistant-mobile-sidebar'));
+                    });
+
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.type = 'button';
+                    deleteBtn.title = 'Hapus percakapan';
+                    deleteBtn.className = 'p-1.5 mr-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition opacity-80 sm:opacity-0 sm:group-hover:opacity-100 shrink-0';
+                    deleteBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>';
+                    deleteBtn.addEventListener('click', async (e) => {
+                        e.stopPropagation();
+                        await deleteConversationById(conversation.id, conversation.title);
+                    });
+
+                    itemContainer.append(button, deleteBtn);
+                    historyList.append(itemContainer);
                 });
             } catch {
                 historyEmpty.textContent = 'Riwayat belum dapat dimuat. Percakapan baru tetap bisa dimulai.';
                 historyEmpty.classList.remove('hidden');
+                if (clearAllHistoryButton) {
+                    clearAllHistoryButton.classList.add('hidden');
+                }
             }
         }
 
@@ -187,10 +256,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 (data?.conversation?.messages ?? []).forEach((message) => {
                     renderMessage(message.role, message.content, message.sources ?? []);
                 });
-                historyList.querySelectorAll('[data-conversation]').forEach((button) => button.classList.remove('bg-[#e7e1d4]', 'text-[#274636]'));
-                selectedButton.classList.add('bg-[#e7e1d4]', 'text-[#274636]');
+                historyList.querySelectorAll('[data-conversation-item]').forEach((item) => {
+                    item.classList.remove('bg-slate-200/90', 'font-semibold');
+                });
+                const parentItem = selectedButton.closest('[data-conversation-item]');
+                if (parentItem) {
+                    parentItem.classList.add('bg-slate-200/90', 'font-semibold');
+                }
                 clearButton.classList.remove('hidden');
                 scrollToLatest();
+                window.dispatchEvent(new CustomEvent('close-assistant-mobile-sidebar'));
             } catch (error) {
                 showError(error.message || 'Riwayat percakapan tidak dapat dibuka.');
             }
@@ -256,22 +331,54 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        newChatButton.addEventListener('click', resetTranscript);
+        newChatButton.addEventListener('click', () => {
+            resetTranscript();
+            window.dispatchEvent(new CustomEvent('close-assistant-mobile-sidebar'));
+        });
 
         clearButton.addEventListener('click', async () => {
-            if (!conversationId || !window.confirm('Hapus percakapan ini dari riwayat?')) return;
-            const id = conversationId;
-            clearButton.disabled = true;
-            try {
-                await api(`${root.dataset.deleteUrl}/${encodeURIComponent(id)}`, { method: 'DELETE' });
-                resetTranscript();
-                await loadHistory();
-            } catch (error) {
-                showError(error.message || 'Riwayat tidak dapat dihapus.');
-            } finally {
-                clearButton.disabled = false;
-            }
+            if (!conversationId) return;
+            await deleteConversationById(conversationId);
         });
+
+        if (clearAllHistoryButton) {
+            clearAllHistoryButton.addEventListener('click', async () => {
+                let confirmed = false;
+                if (window.Swal) {
+                    const result = await Swal.fire({
+                        title: 'Hapus Semua Riwayat?',
+                        text: 'Semua riwayat percakapan Anda akan dihapus secara permanen.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Ya, Hapus Semua',
+                        cancelButtonText: 'Batal',
+                        confirmButtonColor: '#b91c1c'
+                    });
+                    confirmed = result.isConfirmed;
+                } else {
+                    confirmed = window.confirm('Hapus semua riwayat percakapan Anda?');
+                }
+
+                if (!confirmed) return;
+
+                try {
+                    await api(root.dataset.historyUrl, { method: 'DELETE' });
+                    resetTranscript();
+                    await loadHistory();
+                    if (window.Swal) {
+                        Swal.fire({
+                            title: 'Berhasil!',
+                            text: 'Semua riwayat percakapan telah dihapus.',
+                            icon: 'success',
+                            timer: 1200,
+                            showConfirmButton: false
+                        });
+                    }
+                } catch (error) {
+                    showError(error.message || 'Riwayat tidak dapat dihapus.');
+                }
+            });
+        }
 
         if (!enabled) {
             setStatus('Layanan belum diaktifkan', 'offline');

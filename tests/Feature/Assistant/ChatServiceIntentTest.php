@@ -29,7 +29,7 @@ class ChatServiceIntentTest extends TestCase
         $familyGraph = $this->createMock(FamilyGraphService::class);
         $familyGraph->expects($this->never())->method('trace');
         $availability = $this->createMock(AvailabilityRecommendationService::class);
-        $availability->expects($this->never())->method('suggest');
+        $availability->expects($this->never())->method('suggestForFamily');
 
         $service = new ChatService(
             new KnowledgeSearch(new SensitiveDataRedactor()),

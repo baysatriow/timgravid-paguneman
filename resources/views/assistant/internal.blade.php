@@ -4,32 +4,83 @@
 
 @section('content')
     @php
-        $canAskOperational = in_array(Auth::user()->role, ['admin', 'super_admin'], true);
-    @endphp
-    <section class="max-w-7xl mx-auto space-y-6">
-        <header class="border-l-4 border-[#a17d43] pl-5 py-1">
-            <p class="text-sm text-slate-500">Tambahan · Asisten berbasis sumber TIMGRAVID</p>
-            <h1 class="mt-2 text-3xl font-serif font-bold text-[#274636]">Asisten AI</h1>
-            <p class="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600">Jawaban pengetahuan memakai artikel terbit. Admin dan super admin juga dapat memeriksa hubungan keluarga terverifikasi serta saran ketersediaan yang dibaca langsung dari data blok.</p>
-        </header>
+        $role = Auth::user()->role;
+        $chatTemplates = [
+            'super_admin' => [
+                'privacyNotice' => 'Super admin dapat memeriksa artikel, hubungan keluarga terverifikasi, ketersediaan blok, pesanan, penanggung jawab, dan perpanjangan secara baca saja. Biaya OpenAI tersedia di menu Biaya OpenAI, bukan melalui chat. Data pribadi dan rincian pembayaran tidak ditampilkan.',
+                'welcomeMessage' => 'Saya membantu kebutuhan super admin: mencari sumber TIMGRAVID dan memeriksa data operasional secara langsung tanpa mengubahnya. Untuk biaya penggunaan OpenAI, buka menu Biaya OpenAI.',
+                'suggestedPrompts' => [
+                    'Apa saja yang bisa dilakukan?',
+                    'Rekap status blok makam per lokasi',
+                    'Ringkasan data pesanan',
+                    'Ringkasan penanggung jawab',
+                    'Ringkasan pengajuan perpanjangan',
+                    'Periksa hubungan keluarga untuk [nama lengkap]',
+                    'Ada blok tersedia di lokasi keluarga [nama lengkap]?',
+                ],
+            ],
+            'admin' => [
+                'privacyNotice' => 'Admin dapat membaca status blok, pesanan, penanggung jawab, perpanjangan, dan hubungan keluarga terverifikasi. Chat tidak mengubah data. NIK, kontak, alamat, dokumen, catatan pemeriksaan, dan rincian pembayaran tidak ditampilkan.',
+                'welcomeMessage' => 'Saya membantu pekerjaan operasional dengan rekap dari data aplikasi. Anda dapat mengecek blok, pesanan, penanggung jawab, perpanjangan, serta hubungan keluarga terverifikasi.',
+                'suggestedPrompts' => [
+                    'Apa saja yang bisa dilakukan?',
+                    'Rekap status blok makam per lokasi',
+                    'Ringkasan data pesanan',
+                    'Ringkasan penanggung jawab',
+                    'Ringkasan pengajuan perpanjangan',
+                    'Periksa hubungan keluarga untuk [nama lengkap]',
+                    'Ada blok tersedia di lokasi keluarga [nama lengkap]?',
+                ],
+            ],
+            'approver' => [
+                'privacyNotice' => 'Approver dapat membaca ringkasan pesanan, penanggung jawab, dan perpanjangan sebagai konteks kerja. Chat tidak memeriksa atau memutuskan tagihan, dan tidak menampilkan NIK, kontak, alamat, maupun rincian pembayaran.',
+                'welcomeMessage' => 'Saya membantu mencari sumber TIMGRAVID dan memberi ringkasan data pesanan, penanggung jawab, serta perpanjangan. Pemeriksaan dan keputusan tagihan tetap dilakukan melalui menu Verifikasi Tagihan.',
+                'suggestedPrompts' => [
+                    'Apa saja yang bisa dilakukan?',
+                    'Ringkasan data pesanan',
+                    'Status pesanan ID [nomor]',
+                    'Ringkasan penanggung jawab',
+                    'Status perpanjangan ID [nomor]',
+                    'Ringkas artikel sejarah yang tersedia',
+                ],
+            ],
+            'pengawas' => [
+                'privacyNotice' => 'Pengawas dapat memantau status blok, pesanan, penanggung jawab, dan perpanjangan secara baca saja. NIK, kontak, alamat, dokumen, catatan pemeriksaan, serta rincian pembayaran tidak ditampilkan.',
+                'welcomeMessage' => 'Saya membantu pemantauan dengan ringkasan langsung dari data TIMGRAVID. Pemeriksaan hanya membaca data dan tidak mengubahnya.',
+                'suggestedPrompts' => [
+                    'Apa saja yang bisa dilakukan?',
+                    'Rekap status blok makam per lokasi',
+                    'Daftar blok tersedia di [nama lokasi]',
+                    'Ringkasan data pesanan',
+                    'Ringkasan penanggung jawab',
+                    'Ringkasan pengajuan perpanjangan',
+                    'Ringkas artikel sejarah yang tersedia',
+                ],
+            ],
+        ];
 
+        $chatTemplate = $chatTemplates[$role] ?? [
+            'privacyNotice' => 'Akses Anda terbatas pada pengetahuan publik dan sumber yang disetujui.',
+            'welcomeMessage' => 'Saya mencari sumber TIMGRAVID yang tersedia untuk role Anda.',
+            'suggestedPrompts' => ['Ringkas artikel sejarah yang tersedia', 'Sumber apa yang dapat digunakan asisten?'],
+        ];
+    @endphp
+
+    <div class="-m-6 md:-m-8 h-[calc(100dvh-5rem)] lg:h-[calc(100vh-5rem)] flex flex-col overflow-hidden bg-white">
         @include('assistant.partials.workspace', [
+            'isFullScreen' => true,
             'assistantEnabled' => $assistantEnabled,
             'audienceLabel' => 'Ruang kerja ' . str_replace('_', ' ', Auth::user()->role),
-            'conversationTitle' => 'Apa yang perlu dicari?',
-            'privacyNotice' => $canAskOperational
-                ? 'Pertanyaan operasional hanya untuk admin dan super admin. Jangan masukkan NIK, kontak, alamat, data darurat, atau rincian pembayaran; asisten tidak memproses data tersebut.'
-                : 'Akses Anda terbatas pada pengetahuan publik. Pertanyaan operasional keluarga, ketersediaan blok, identitas, kontak, dan pembayaran memerlukan role admin.',
+            'conversationTitle' => 'Asisten AI',
+            'privacyNotice' => $chatTemplate['privacyNotice'],
             'welcomeMessage' => $assistantEnabled
-                ? 'Saya mencari jawaban pada sumber TIMGRAVID dan menampilkan rujukannya. Pemeriksaan operasional bersifat baca saja dan tidak mengubah data.'
+                ? $chatTemplate['welcomeMessage']
                 : 'Layanan AI belum diaktifkan. Petugas sistem perlu mengonfigurasi kunci OpenAI sebelum percakapan tersedia.',
-            'suggestedPrompts' => $canAskOperational
-                ? ['Ringkas artikel sejarah yang tersedia', 'Periksa hubungan keluarga untuk [nama lengkap]', 'Ada blok tersedia di lokasi keluarga [nama lengkap]?']
-                : ['Ringkas artikel sejarah yang tersedia', 'Sumber apa yang dapat digunakan asisten?'],
+            'suggestedPrompts' => $chatTemplate['suggestedPrompts'],
             'chatUrl' => route('assistant.internal.chat'),
             'historyUrl' => route('assistant.internal.history'),
             'conversationUrl' => url('/app/asisten-ai/history'),
             'deleteUrl' => url('/app/asisten-ai/history'),
         ])
-    </section>
+    </div>
 @endsection

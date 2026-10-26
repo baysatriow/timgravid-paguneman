@@ -62,11 +62,37 @@ class AssistantController extends Controller
         return response()->noContent();
     }
 
+    public function clearPublicHistory(Request $request)
+    {
+        $hash = $this->sessionHash($request);
+        AssistantConversation::query()
+            ->where('audience', 'public')
+            ->where('session_hash', $hash)
+            ->get()
+            ->each(fn (AssistantConversation $conv) => $conv->delete());
+
+        return response()->noContent();
+    }
+
     public function deleteInternalConversation(Request $request, string $conversation)
     {
         $owned = $this->ownedConversation($request, $conversation, 'internal');
         $this->authorize('delete', $owned);
         $owned->delete();
+
+        return response()->noContent();
+    }
+
+    public function clearInternalHistory(Request $request)
+    {
+        AssistantConversation::query()
+            ->where('audience', 'internal')
+            ->where('user_id', $request->user()->id)
+            ->get()
+            ->each(function (AssistantConversation $conv) use ($request) {
+                $this->authorize('delete', $conv);
+                $conv->delete();
+            });
 
         return response()->noContent();
     }
