@@ -14,13 +14,27 @@ document.addEventListener('DOMContentLoaded', () => {
         const errorBox = root.querySelector('[data-error]');
         const characterCount = root.querySelector('[data-character-count]');
         const newChatButton = root.querySelector('[data-new-chat]');
+        const promptsBox = root.querySelector('[data-prompts]');
         let conversationId = null;
         let busy = false;
 
         const welcomeMarkup = transcript.querySelector('[data-welcome]')?.cloneNode(true) ?? null;
 
+        function setPromptsVisible(visible) {
+            if (!promptsBox) return;
+            promptsBox.classList.toggle('hidden', !visible);
+        }
+
+        function resizeInput() {
+            input.style.height = 'auto';
+            input.style.height = `${Math.min(input.scrollHeight, 128)}px`;
+        }
+
         function setStatus(label, tone = 'ready') {
-            status.lastChild.textContent = ` ${label}`;
+            if (!status || !statusDot) return;
+            if (status.lastChild) {
+                status.lastChild.textContent = ` ${label}`;
+            }
             const colors = {
                 ready: ['text-[#486b52]', 'bg-[#73936b]'],
                 offline: ['text-[#8d3d35]', 'bg-[#b9685d]'],
@@ -133,8 +147,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (welcomeMarkup) transcript.append(welcomeMarkup.cloneNode(true));
             conversationId = null;
             clearError();
+            setPromptsVisible(true);
             clearButton.classList.add('hidden');
-            historyList.querySelectorAll('[data-conversation]').forEach((button) => button.classList.remove('bg-[#e7e1d4]', 'text-[#274636]'));
+            historyList.querySelectorAll('[data-conversation-item]').forEach((item) => {
+                item.classList.remove('bg-slate-200/90', 'font-semibold');
+            });
             input.focus();
         }
 
@@ -264,6 +281,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     parentItem.classList.add('bg-slate-200/90', 'font-semibold');
                 }
                 clearButton.classList.remove('hidden');
+                setPromptsVisible((data?.conversation?.messages ?? []).length === 0);
                 scrollToLatest();
                 window.dispatchEvent(new CustomEvent('close-assistant-mobile-sidebar'));
             } catch (error) {
@@ -277,10 +295,12 @@ document.addEventListener('DOMContentLoaded', () => {
             busy = true;
             clearError();
             sendButton.disabled = true;
+            setPromptsVisible(false);
             setStatus('Sedang mencari sumber', 'busy');
             renderMessage('user', message);
             const pending = renderMessage('assistant', 'Sedang mencari sumber yang sesuai…');
             input.value = '';
+            input.style.height = 'auto';
             characterCount.textContent = '0/2000';
 
             try {
@@ -314,6 +334,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         input.addEventListener('input', () => {
             characterCount.textContent = `${input.value.length}/2000`;
+            resizeInput();
         });
 
         input.addEventListener('keydown', (event) => {
@@ -327,6 +348,7 @@ document.addEventListener('DOMContentLoaded', () => {
             button.addEventListener('click', () => {
                 input.value = button.dataset.prompt || '';
                 characterCount.textContent = `${input.value.length}/2000`;
+                resizeInput();
                 input.focus();
             });
         });
@@ -382,7 +404,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!enabled) {
             setStatus('Layanan belum diaktifkan', 'offline');
-            showError('Petugas sistem perlu mengonfigurasi layanan OpenAI terlebih dahulu.');
+            showError('Petugas sistem perlu mengonfigurasi layanan AI terlebih dahulu.');
         }
         loadHistory();
     });

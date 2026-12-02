@@ -32,7 +32,7 @@
 
     <!-- ASIDE / RIWAYAT (MOBILE SLIDE-OVER + DESKTOP STATIC) -->
     <aside
-        class="{{ $isFullScreen ? 'fixed inset-y-0 left-0 z-50 w-72 lg:static lg:w-72 lg:translate-x-0 h-full flex flex-col border-r border-slate-200 bg-white lg:bg-slate-50/70 shadow-2xl lg:shadow-none transition-transform duration-200 ease-in-out overflow-hidden' : 'border-b lg:border-b-0 lg:border-r border-[#e7e1d4] bg-[#f5f2e9] flex flex-col' }}"
+        class="{{ $isFullScreen ? 'fixed inset-y-0 left-0 z-50 w-72 lg:static lg:w-full lg:min-w-0 lg:translate-x-0 h-full min-h-0 flex flex-col border-r border-slate-200 bg-white lg:bg-slate-50/70 shadow-2xl lg:shadow-none transition-transform duration-200 ease-in-out overflow-hidden' : 'border-b lg:border-b-0 lg:border-r border-[#e7e1d4] bg-[#f5f2e9] flex flex-col min-w-0' }}"
         @if($isFullScreen) :class="mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'" @endif
     >
         @if($isFullScreen)
@@ -66,7 +66,7 @@
 
         <p data-history-empty class="{{ $isFullScreen ? 'px-4 py-3 text-xs leading-relaxed text-slate-400' : 'px-5 pb-5 text-xs leading-relaxed text-[#686b5e]' }}">Percakapan Anda akan tersimpan di sini pada sesi ini.</p>
 
-        <nav data-history-list aria-label="Riwayat percakapan" class="{{ $isFullScreen ? 'px-3 pb-3 space-y-1 flex-1 min-h-0 overflow-y-auto' : 'px-3 pb-4 space-y-1 max-h-64 lg:max-h-[430px] overflow-y-auto' }}"></nav>
+        <nav data-history-list aria-label="Riwayat percakapan" class="{{ $isFullScreen ? 'px-3 pb-3 space-y-1 flex-1 min-h-0 overflow-y-auto assistant-scroll' : 'px-3 pb-4 space-y-1 max-h-64 lg:max-h-[430px] overflow-y-auto assistant-scroll' }}"></nav>
 
         <div class="{{ $isFullScreen ? 'mt-auto px-4 py-3 border-t border-slate-200 text-[11px] leading-relaxed text-slate-400 bg-white/40' : 'mt-auto px-5 py-4 border-t border-[#e7e1d4] text-[11px] leading-relaxed text-[#686b5e]' }}">
             Riwayat hanya dapat dibuka oleh pemilik sesi ini.
@@ -74,7 +74,7 @@
     </aside>
 
     <!-- SECTION CHAT UTAMA -->
-    <section class="min-w-0 flex flex-col {{ $isFullScreen ? 'h-full bg-white overflow-hidden' : '' }}" aria-label="Percakapan dengan Asisten AI">
+    <section class="min-w-0 min-h-0 flex flex-col {{ $isFullScreen ? 'h-full bg-white overflow-hidden' : '' }}" aria-label="Percakapan dengan Asisten AI">
 
         @if($isFullScreen)
             <!-- SIMPLIFIED HEADER (UNTUK INTERNAL ADMIN FIT TO SCREEN) -->
@@ -151,7 +151,7 @@
         @endif
 
         <!-- TRANSCRIPT PESAN -->
-        <div data-transcript aria-live="polite" aria-relevant="additions text" class="{{ $isFullScreen ? 'flex-1 min-h-0 px-4 sm:px-8 py-5 space-y-5 overflow-y-auto' : 'flex-1 px-5 sm:px-8 py-7 space-y-6 overflow-y-auto min-h-[330px] max-h-[58vh] lg:max-h-[520px]' }}">
+        <div data-transcript aria-live="polite" aria-relevant="additions text" class="{{ $isFullScreen ? 'flex-1 min-h-0 px-4 sm:px-8 py-5 space-y-5 overflow-y-auto assistant-scroll' : 'flex-1 px-5 sm:px-8 py-7 space-y-6 overflow-y-auto assistant-scroll min-h-[330px] max-h-[58vh] lg:max-h-[520px]' }}">
             <article data-welcome class="max-w-2xl">
                 <div class="flex gap-3 items-start">
                     <span class="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center bg-[#274636] text-[#f4e8c8] font-serif text-sm font-bold shadow-2xs" aria-hidden="true">T</span>
@@ -203,6 +203,31 @@
         </div>
     </section>
 </div>
+
+<style>
+    /* Subtle unobtrusive scrollbar for assistant sidebar & transcript */
+    .assistant-scroll {
+        scrollbar-width: thin;
+        scrollbar-color: transparent transparent;
+        overscroll-behavior: contain;
+    }
+    .assistant-scroll:hover {
+        scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+    }
+    .assistant-scroll::-webkit-scrollbar {
+        width: 5px;
+    }
+    .assistant-scroll::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .assistant-scroll::-webkit-scrollbar-thumb {
+        background-color: transparent;
+        border-radius: 9999px;
+    }
+    .assistant-scroll:hover::-webkit-scrollbar-thumb {
+        background-color: rgba(148, 163, 184, 0.45);
+    }
+</style>
 
 @if($isFullScreen)
     <style>

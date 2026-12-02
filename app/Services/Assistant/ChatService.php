@@ -25,6 +25,7 @@ class ChatService
         private readonly AvailabilityRecommendationService $availability,
         ?OperationalDataReader $operationalData = null,
         ?AssistantScopeGuard $scopeGuard = null,
+        private readonly ?GeminiClient $gemini = null,
     ) {
         $this->operationalData = $operationalData ?? new OperationalDataReader();
         $this->scopeGuard = $scopeGuard ?? new AssistantScopeGuard();
@@ -519,7 +520,7 @@ class ChatService
         }
 
         $messages[] = ['role' => 'user', 'content' => $message];
-        $answer = $this->redactor->redact($this->openAi->chat($messages));
+        $answer = $this->redactor->redact($this->completeChat($messages));
         $hasValidCitation = false;
         $answer = preg_replace_callback('/\[(\d+)\]/', function (array $match) use ($sources, &$hasValidCitation): string {
             $number = (int) $match[1];
@@ -541,6 +542,19 @@ class ChatService
         }
 
         return $this->result($answer, array_values($sources));
+    }
+
+    private function completeChat(array $messages): string
+    {
+        if ($this->gemini !== null) {
+            return $this->gemini->chat($messages);
+        }
+
+        if (config('assistant.provider', 'gemini') === 'gemini' && get_class($this->openAi) === OpenAiClient::class) {
+            return app(GeminiClient::class)->chat($messages);
+        }
+
+        return $this->openAi->chat($messages);
     }
 
     private function outOfScopeMessage(string $audience): string

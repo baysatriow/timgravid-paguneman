@@ -1,6 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Asisten AI')
+@section('main_class', 'p-0 overflow-hidden flex flex-col')
 
 @section('content')
     @php
@@ -66,7 +67,7 @@
         ];
     @endphp
 
-    <div class="-m-6 md:-m-8 h-[calc(100dvh-5rem)] lg:h-[calc(100vh-5rem)] flex flex-col overflow-hidden bg-white">
+    <div class="flex-1 min-h-0 h-[calc(100dvh-5rem)] lg:h-auto flex flex-col overflow-hidden bg-white">
         @include('assistant.partials.workspace', [
             'isFullScreen' => true,
             'assistantEnabled' => $assistantEnabled,
@@ -75,7 +76,7 @@
             'privacyNotice' => $chatTemplate['privacyNotice'],
             'welcomeMessage' => $assistantEnabled
                 ? $chatTemplate['welcomeMessage']
-                : 'Layanan AI belum diaktifkan. Petugas sistem perlu mengonfigurasi kunci OpenAI sebelum percakapan tersedia.',
+                : 'Layanan AI belum diaktifkan. Petugas sistem perlu mengonfigurasi kunci API AI sebelum percakapan tersedia.',
             'suggestedPrompts' => $chatTemplate['suggestedPrompts'],
             'chatUrl' => route('assistant.internal.chat'),
             'historyUrl' => route('assistant.internal.history'),
