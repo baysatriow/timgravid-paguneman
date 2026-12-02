@@ -7,7 +7,7 @@ return [
         'api_key' => env('GEMINI_API_KEY'),
         'model' => env('ASSISTANT_GEMINI_MODEL', 'gemini-flash-lite-latest'),
         'timeout' => (int) env('ASSISTANT_GEMINI_TIMEOUT', 60),
-        'max_output_tokens' => (int) env('ASSISTANT_GEMINI_MAX_OUTPUT_TOKENS', 500),
+        'max_output_tokens' => (int) env('ASSISTANT_GEMINI_MAX_OUTPUT_TOKENS', 1000),
     ],
     'openai' => [
         'api_key' => env('OPENAI_API_KEY'),

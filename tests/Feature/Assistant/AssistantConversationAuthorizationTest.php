@@ -62,4 +62,32 @@ class AssistantConversationAuthorizationTest extends TestCase
         $this->assertDatabaseMissing('assistant_conversations', ['id' => $conversation1->id]);
         $this->assertDatabaseMissing('assistant_conversations', ['id' => $conversation2->id]);
     }
+
+    public function test_an_internal_conversation_owner_can_rename_their_conversation(): void
+    {
+        $user = User::create([
+            'name' => 'Test Operator',
+            'email' => 'assistant-rename@example.test',
+            'password' => 'password',
+            'role' => 'super_admin',
+        ]);
+        $conversation = AssistantConversation::create([
+            'uuid' => (string) Str::uuid(),
+            'user_id' => $user->id,
+            'audience' => 'internal',
+            'title' => 'Judul lama',
+        ]);
+
+        $response = $this->actingAs($user)
+            ->patchJson(route('assistant.internal.history.rename', $conversation->uuid), [
+                'title' => 'Rekap Blok Makam Desember',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('conversation.title', 'Rekap Blok Makam Desember');
+        $this->assertDatabaseHas('assistant_conversations', [
+            'id' => $conversation->id,
+            'title' => 'Rekap Blok Makam Desember',
+        ]);
+    }
 }

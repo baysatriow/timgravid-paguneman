@@ -12,6 +12,11 @@ class AssistantConversationPolicy
         return $conversation->audience === 'internal' && (int) $conversation->user_id === (int) $user->id;
     }
 
+    public function update(User $user, AssistantConversation $conversation): bool
+    {
+        return $this->view($user, $conversation);
+    }
+
     public function delete(User $user, AssistantConversation $conversation): bool
     {
         return $this->view($user, $conversation);

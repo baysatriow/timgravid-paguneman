@@ -33,7 +33,7 @@ class AssistantScopeGuardTest extends TestCase
             new User(['role' => 'super_admin']),
         );
 
-        $this->assertStringContainsString('tidak mengerjakan matematika', mb_strtolower($reply['answer']));
+        $this->assertStringContainsString('di luar layanan timgravid', mb_strtolower($reply['answer']));
         $this->assertSame([], $reply['sources']);
     }
 
@@ -53,7 +53,7 @@ class AssistantScopeGuardTest extends TestCase
             null,
         );
 
-        $this->assertStringContainsString('di luar topik situs', mb_strtolower($reply['answer']));
+        $this->assertStringContainsString('di luar topik tersebut', mb_strtolower($reply['answer']));
         $this->assertSame([], $reply['sources']);
     }
 
@@ -76,7 +76,7 @@ class AssistantScopeGuardTest extends TestCase
             null,
         );
 
-        $this->assertStringContainsString('di luar topik situs', mb_strtolower($reply['answer']));
+        $this->assertStringContainsString('di luar topik tersebut', mb_strtolower($reply['answer']));
         $this->assertSame([], $reply['sources']);
     }
 

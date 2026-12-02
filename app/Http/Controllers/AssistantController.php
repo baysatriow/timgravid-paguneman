@@ -54,6 +54,13 @@ class AssistantController extends Controller
         return $this->conversationDetail($request, $conversation, 'internal');
     }
 
+    public function renamePublicConversation(Request $request, string $conversation, SensitiveDataRedactor $redactor): JsonResponse
+    {
+        $owned = $this->ownedConversation($request, $conversation, 'public');
+
+        return $this->renameConversation($request, $owned, $redactor);
+    }
+
     public function deletePublicConversation(Request $request, string $conversation)
     {
         $owned = $this->ownedConversation($request, $conversation, 'public');
@@ -72,6 +79,14 @@ class AssistantController extends Controller
             ->each(fn (AssistantConversation $conv) => $conv->delete());
 
         return response()->noContent();
+    }
+
+    public function renameInternalConversation(Request $request, string $conversation, SensitiveDataRedactor $redactor): JsonResponse
+    {
+        $owned = $this->ownedConversation($request, $conversation, 'internal');
+        $this->authorize('update', $owned);
+
+        return $this->renameConversation($request, $owned, $redactor);
     }
 
     public function deleteInternalConversation(Request $request, string $conversation)
@@ -95,6 +110,29 @@ class AssistantController extends Controller
             });
 
         return response()->noContent();
+    }
+
+    private function renameConversation(Request $request, AssistantConversation $conversation, SensitiveDataRedactor $redactor): JsonResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'min:1', 'max:120'],
+        ]);
+
+        $title = trim($redactor->redact($validated['title']));
+        if ($title === '') {
+            $title = 'Percakapan tanpa judul';
+        }
+
+        $conversation->update([
+            'title' => Str::limit($title, 120, ''),
+        ]);
+
+        return response()->json([
+            'conversation' => [
+                'id' => $conversation->uuid,
+                'title' => $conversation->title,
+            ],
+        ]);
     }
 
     private function send(

@@ -31,8 +31,10 @@ class OperationalDataReader
                 return 'Blok ' . strtoupper($match[1]) . ' tidak ditemukan pada data saat ini.';
             }
 
-            return 'Status blok ' . $block->id . ' di ' . ($block->location?->name ?? 'lokasi tidak diketahui')
-                . ': ' . $this->blockStatusLabel($block->status) . '. Pemeriksaan dilakukan pada ' . now()->format('d-m-Y H:i') . '.';
+            return "### Status Blok {$block->id}\n"
+                . "- **Lokasi:** " . ($block->location?->name ?? 'Belum tercatat') . "\n"
+                . "- **Status saat ini:** " . $this->blockStatusLabel($block->status) . "\n"
+                . "- **Waktu pengecekan:** " . now()->format('d-m-Y H:i');
         }
 
         $locations = Location::query()->orderBy('name')->get(['code', 'name']);
@@ -64,7 +66,7 @@ class OperationalDataReader
             }
 
             $total = array_sum($statuses);
-            $lines[] = $location->name . ': total ' . $total
+            $lines[] = '- **' . $location->name . '**: total ' . $total
                 . ', tersedia ' . $statuses['available']
                 . ', dipesan ' . $statuses['reserved']
                 . ', terisi satu lapis ' . $statuses['occupied_1']
@@ -84,7 +86,7 @@ class OperationalDataReader
             }
         }
 
-        return 'Rekap status blok dibaca langsung dari database pada ' . now()->format('d-m-Y H:i') . ":\n"
+        return 'Rekap status blok makam per ' . now()->format('d-m-Y H:i') . ":\n"
             . implode("\n", $lines);
     }
 
@@ -109,30 +111,37 @@ class OperationalDataReader
 
         if ($order) {
             $order->loadMissing('block.location');
-            $burial = $order->burial_date?->format('d-m-Y') ?? 'belum dimakamkan (pemesanan)';
-            $location = $order->block?->location?->name ?? 'lokasi tidak diketahui';
-            $expiry = $order->maintenance_expired_at?->format('d-m-Y') ?? 'belum tercatat';
+            $burial = $order->burial_date?->format('d-m-Y') ?? 'Belum dimakamkan (masih pemesanan)';
+            $location = $order->block?->location?->name ?? 'Belum tercatat';
+            $expiry = $order->maintenance_expired_at?->format('d-m-Y') ?? 'Belum tercatat';
 
-            return 'Pesanan #' . $order->id . ' untuk ' . $order->deceased_name
-                . ': status ' . $this->orderStatusLabel($order->status)
-                . '; blok ' . $order->block_id . ' di ' . $location
-                . '; tanggal pemakaman ' . $burial
-                . '; masa pemeliharaan sampai ' . $expiry . '.';
+            return "### Detail Pesanan #{$order->id}\n"
+                . "- **Nama almarhum/almarhumah:** {$order->deceased_name}\n"
+                . "- **Status pesanan:** " . $this->orderStatusLabel($order->status) . "\n"
+                . "- **Blok & lokasi:** {$order->block_id} ({$location})\n"
+                . "- **Tanggal pemakaman:** {$burial}\n"
+                . "- **Masa pemeliharaan hingga:** {$expiry}";
         }
 
-        $statusCounts = Order::query()
+        $statusRows = Order::query()
             ->select('status')
             ->selectRaw('COUNT(*) AS total')
             ->groupBy('status')
             ->get()
-            ->map(fn ($row) => $this->orderStatusLabel($row->status) . ' ' . (int) $row->total)
-            ->implode(', ');
+            ->map(fn ($row) => '- **' . ucfirst($this->orderStatusLabel($row->status)) . ':** ' . (int) $row->total . ' pesanan')
+            ->all();
         $activeBookings = Order::query()->where('status', 'active')->whereNull('burial_date')->count();
         $activeBurials = Order::query()->where('status', 'active')->whereNotNull('burial_date')->count();
 
-        return 'Rekap pesanan saat ini: ' . ($statusCounts ?: 'belum ada pesanan')
-            . '. Dari pesanan aktif, ' . $activeBookings . ' masih berupa pemesanan dan '
-            . $activeBurials . ' sudah memiliki tanggal pemakaman.';
+        if ($statusRows === []) {
+            return 'Saat ini belum ada data pesanan yang tercatat.';
+        }
+
+        return "### Ringkasan Data Pesanan\n"
+            . implode("\n", $statusRows)
+            . "\n\n**Rincian pesanan aktif:**\n"
+            . "- **Sudah dimakamkan:** {$activeBurials} pesanan\n"
+            . "- **Masih tahap pemesanan:** {$activeBookings} pesanan";
     }
 
     private function customers(string $message): string
@@ -144,17 +153,19 @@ class OperationalDataReader
             : ($name ? $this->findUniqueCustomerByName($name) : null);
 
         if ($customerId !== null && ! $customer) {
-            return 'Data penanggung jawab #' . $customerId . ' tidak ditemukan.';
+            return 'Maaf, data penanggung jawab dengan nomor #' . $customerId . ' tidak ditemukan.';
         }
 
         if ($name && ! $customer) {
-            return 'Nama tersebut tidak menghasilkan satu data penanggung jawab unik. Periksa ejaan atau gunakan ID penanggung jawab.';
+            return 'Maaf, nama tersebut belum mengarah pada satu data penanggung jawab yang pasti. Silakan periksa kembali ejaan nama lengkapnya.';
         }
 
         if ($customer) {
-            return 'Penanggung jawab #' . $customer->id . ', ' . $customer->name
-                . ', tercatat memiliki ' . $customer->orders_count . ' pesanan ('
-                . $customer->active_orders_count . ' aktif). NIK, kontak, alamat, dan kontak darurat tidak ditampilkan.';
+            return "### Data Penanggung Jawab\n"
+                . "- **Nama:** {$customer->name} (#{$customer->id})\n"
+                . "- **Total pesanan tercatat:** {$customer->orders_count} pesanan\n"
+                . "- **Pesanan aktif:** {$customer->active_orders_count} pesanan\n\n"
+                . "Untuk menjaga privasi, data pribadi seperti NIK, nomor telepon, alamat, dan kontak darurat tidak ditampilkan di sini.";
         }
 
         $total = Customer::query()->count();
@@ -164,9 +175,11 @@ class OperationalDataReader
             ->count();
         $withoutOrders = Customer::query()->doesntHave('orders')->count();
 
-        return 'Rekap penanggung jawab: ' . $total . ' data; ' . $withOrders . ' memiliki pesanan, '
-            . $withActiveOrders . ' memiliki pesanan aktif, dan ' . $withoutOrders
-            . ' belum memiliki pesanan. Rincian NIK, nomor telepon, email, alamat, serta kontak darurat tidak dibaca atau ditampilkan oleh asisten.';
+        return "### Ringkasan Penanggung Jawab\n"
+            . "- **Total terdaftar:** {$total} orang\n"
+            . "- **Memiliki pesanan:** {$withOrders} orang ({$withActiveOrders} di antaranya masih aktif)\n"
+            . "- **Belum memiliki pesanan:** {$withoutOrders} orang\n\n"
+            . "Demi menjaga privasi, informasi pribadi seperti NIK, nomor telepon, email, alamat, dan kontak darurat tidak ditampilkan.";
     }
 
     private function renewals(string $message): string
@@ -178,55 +191,62 @@ class OperationalDataReader
             : collect();
 
         if ($renewalId !== null && $renewals->isEmpty()) {
-            return 'Pengajuan perpanjangan #' . $renewalId . ' tidak ditemukan.';
+            return 'Maaf, pengajuan perpanjangan nomor #' . $renewalId . ' tidak ditemukan.';
         }
 
         if ($name && $renewals->isEmpty()) {
-            return 'Tidak ditemukan pengajuan perpanjangan untuk nama almarhum tersebut.';
+            return 'Maaf, belum ditemukan pengajuan perpanjangan untuk nama almarhum tersebut.';
         }
 
         if ($this->orderId($message) !== null && $renewals->isEmpty()) {
-            return 'Tidak ditemukan pengajuan perpanjangan untuk pesanan #' . $this->orderId($message) . '.';
+            return 'Maaf, belum ditemukan pengajuan perpanjangan untuk pesanan #' . $this->orderId($message) . '.';
         }
 
         if ($renewals->isNotEmpty()) {
             if ($renewals->count() > 5) {
-                return 'Ditemukan lebih dari lima pengajuan yang cocok. Sebutkan ID pengajuan atau nama almarhum yang lebih lengkap agar hasilnya tidak ambigu.';
+                return 'Ditemukan cukup banyak pengajuan yang mirip. Mohon sebutkan nomor pengajuan atau nama lengkap almarhum agar hasil yang ditampilkan lebih tepat.';
             }
 
-            return $renewals->map(function (GraveRenewal $renewal): string {
+            $items = $renewals->map(function (GraveRenewal $renewal): string {
                 $renewal->loadMissing('order.block.location');
                 $order = $renewal->order;
-                $location = $order?->block?->location?->name ?? 'lokasi tidak diketahui';
-                $expiry = $order?->maintenance_expired_at?->format('d-m-Y') ?? 'belum tercatat';
+                $location = $order?->block?->location?->name ?? 'Belum tercatat';
+                $expiry = $order?->maintenance_expired_at?->format('d-m-Y') ?? 'Belum tercatat';
+                $nameLabel = $order?->deceased_name ?? 'Pesanan #' . $renewal->order_id;
 
-                return 'Pengajuan #' . $renewal->id . ' untuk ' . ($order?->deceased_name ?? 'pesanan #' . $renewal->order_id)
-                    . ': status ' . $this->renewalStatusLabel($renewal->status)
-                    . ', pemeriksaan ' . $this->inspectionStatusLabel($renewal->inspection_status)
-                    . ', blok ' . ($order?->block_id ?? 'tidak tercatat') . ' di ' . $location
-                    . ', diajukan ' . $renewal->created_at?->format('d-m-Y')
-                    . ', masa pemeliharaan sampai ' . $expiry . '.';
+                return "- **Pengajuan #{$renewal->id} — {$nameLabel}**\n"
+                    . "  Status pengajuan: " . $this->renewalStatusLabel($renewal->status)
+                    . " · Pemeriksaan: " . $this->inspectionStatusLabel($renewal->inspection_status)
+                    . " · Blok: " . ($order?->block_id ?? '-') . " ({$location})"
+                    . " · Diajukan: " . ($renewal->created_at?->format('d-m-Y') ?? '-')
+                    . " · Masa pemeliharaan s.d. {$expiry}";
             })->implode("\n");
+
+            return "### Detail Pengajuan Perpanjangan\n" . $items;
         }
 
-        $requestCounts = GraveRenewal::query()
+        $requestRows = GraveRenewal::query()
             ->select('status')
             ->selectRaw('COUNT(*) AS total')
             ->groupBy('status')
             ->get()
-            ->map(fn ($row) => $this->renewalStatusLabel($row->status) . ' ' . (int) $row->total)
-            ->implode(', ');
-        $inspectionCounts = GraveRenewal::query()
+            ->map(fn ($row) => '- **' . ucfirst($this->renewalStatusLabel($row->status)) . ':** ' . (int) $row->total . ' pengajuan')
+            ->all();
+        $inspectionRows = GraveRenewal::query()
             ->select('inspection_status')
             ->selectRaw('COUNT(*) AS total')
             ->groupBy('inspection_status')
             ->get()
-            ->map(fn ($row) => $this->inspectionStatusLabel($row->inspection_status) . ' ' . (int) $row->total)
-            ->implode(', ');
+            ->map(fn ($row) => '- **' . ucfirst($this->inspectionStatusLabel($row->inspection_status)) . ':** ' . (int) $row->total . ' pengajuan')
+            ->all();
 
-        return 'Rekap perpanjangan: status pengajuan — ' . ($requestCounts ?: 'belum ada pengajuan')
-            . '; status pemeriksaan — ' . ($inspectionCounts ?: 'belum ada pemeriksaan')
-            . '. Asisten tidak membaca lampiran, catatan pemeriksaan, atau rincian tagihan.';
+        if ($requestRows === []) {
+            return 'Saat ini belum ada pengajuan perpanjangan makam yang tercatat.';
+        }
+
+        return "### Ringkasan Pengajuan Perpanjangan\n"
+            . implode("\n", $requestRows)
+            . ($inspectionRows !== [] ? "\n\n**Status pemeriksaan lapangan:**\n" . implode("\n", $inspectionRows) : '');
     }
 
     private function orderId(string $message): ?int

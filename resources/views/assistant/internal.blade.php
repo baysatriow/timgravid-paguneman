@@ -3,13 +3,30 @@
 @section('title', 'Asisten AI')
 @section('main_class', 'p-0 overflow-hidden flex flex-col')
 
+@section('header_left')
+    <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-[#274636] text-[#f4e8c8] flex items-center justify-center font-bold text-base shadow-xs font-serif shrink-0">
+            T
+        </div>
+        <div class="min-w-0">
+            <div class="flex items-center gap-2">
+                <h1 class="font-serif font-bold text-base text-slate-800 leading-none truncate">Asisten AI</h1>
+                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80 shrink-0 capitalize">
+                    Ruang kerja {{ str_replace('_', ' ', Auth::user()->role) }}
+                </span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1 leading-none truncate hidden sm:block">Rujukan artikel sejarah terbit &amp; operasional makam</p>
+        </div>
+    </div>
+@endsection
+
 @section('content')
     @php
         $role = Auth::user()->role;
         $chatTemplates = [
             'super_admin' => [
-                'privacyNotice' => 'Super admin dapat memeriksa artikel, hubungan keluarga terverifikasi, ketersediaan blok, pesanan, penanggung jawab, dan perpanjangan secara baca saja. Biaya OpenAI tersedia di menu Biaya OpenAI, bukan melalui chat. Data pribadi dan rincian pembayaran tidak ditampilkan.',
-                'welcomeMessage' => 'Saya membantu kebutuhan super admin: mencari sumber TIMGRAVID dan memeriksa data operasional secara langsung tanpa mengubahnya. Untuk biaya penggunaan OpenAI, buka menu Biaya OpenAI.',
+                'privacyNotice' => 'Asisten ini hanya membantu melihat ringkasan informasi artikel, hubungan keluarga terverifikasi, blok makam, pesanan, penanggung jawab, dan perpanjangan tanpa mengubah data apa pun. Informasi sensitif seperti NIK, kontak, alamat, dan rincian pembayaran tetap dijaga kerahasiaannya.',
+                'welcomeMessage' => 'Halo! Saya siap membantu Anda mencari arsip sejarah TIMGRAVID serta mengecek ringkasan data operasional seperti blok makam, pesanan, penanggung jawab, dan perpanjangan.',
                 'suggestedPrompts' => [
                     'Apa saja yang bisa dilakukan?',
                     'Rekap status blok makam per lokasi',
@@ -21,8 +38,8 @@
                 ],
             ],
             'admin' => [
-                'privacyNotice' => 'Admin dapat membaca status blok, pesanan, penanggung jawab, perpanjangan, dan hubungan keluarga terverifikasi. Chat tidak mengubah data. NIK, kontak, alamat, dokumen, catatan pemeriksaan, dan rincian pembayaran tidak ditampilkan.',
-                'welcomeMessage' => 'Saya membantu pekerjaan operasional dengan rekap dari data aplikasi. Anda dapat mengecek blok, pesanan, penanggung jawab, perpanjangan, serta hubungan keluarga terverifikasi.',
+                'privacyNotice' => 'Asisten ini membantu melihat ringkasan blok makam, pesanan, penanggung jawab, perpanjangan, dan hubungan keluarga terverifikasi tanpa mengubah data. Informasi sensitif seperti NIK, kontak, alamat, dokumen, dan rincian pembayaran tidak ditampilkan.',
+                'welcomeMessage' => 'Halo! Saya siap membantu pekerjaan operasional Anda dengan ringkasan data blok makam, pesanan, penanggung jawab, perpanjangan, dan hubungan keluarga terverifikasi.',
                 'suggestedPrompts' => [
                     'Apa saja yang bisa dilakukan?',
                     'Rekap status blok makam per lokasi',
@@ -34,8 +51,8 @@
                 ],
             ],
             'approver' => [
-                'privacyNotice' => 'Approver dapat membaca ringkasan pesanan, penanggung jawab, dan perpanjangan sebagai konteks kerja. Chat tidak memeriksa atau memutuskan tagihan, dan tidak menampilkan NIK, kontak, alamat, maupun rincian pembayaran.',
-                'welcomeMessage' => 'Saya membantu mencari sumber TIMGRAVID dan memberi ringkasan data pesanan, penanggung jawab, serta perpanjangan. Pemeriksaan dan keputusan tagihan tetap dilakukan melalui menu Verifikasi Tagihan.',
+                'privacyNotice' => 'Asisten ini membantu melihat ringkasan pesanan, penanggung jawab, dan perpanjangan untuk mendukung pekerjaan Anda. Proses verifikasi tagihan tetap dilakukan di menu Verifikasi Tagihan, dan data sensitif seperti NIK, kontak, alamat, serta rincian pembayaran tidak ditampilkan.',
+                'welcomeMessage' => 'Halo! Saya siap membantu mencari arsip TIMGRAVID serta ringkasan pesanan, penanggung jawab, dan perpanjangan. Untuk keputusan tagihan, silakan gunakan menu Verifikasi Tagihan.',
                 'suggestedPrompts' => [
                     'Apa saja yang bisa dilakukan?',
                     'Ringkasan data pesanan',
@@ -46,8 +63,8 @@
                 ],
             ],
             'pengawas' => [
-                'privacyNotice' => 'Pengawas dapat memantau status blok, pesanan, penanggung jawab, dan perpanjangan secara baca saja. NIK, kontak, alamat, dokumen, catatan pemeriksaan, serta rincian pembayaran tidak ditampilkan.',
-                'welcomeMessage' => 'Saya membantu pemantauan dengan ringkasan langsung dari data TIMGRAVID. Pemeriksaan hanya membaca data dan tidak mengubahnya.',
+                'privacyNotice' => 'Asisten ini membantu memantau ringkasan blok makam, pesanan, penanggung jawab, dan perpanjangan tanpa mengubah data. Informasi sensitif seperti NIK, kontak, alamat, dokumen, dan rincian pembayaran tidak ditampilkan.',
+                'welcomeMessage' => 'Halo! Saya siap membantu pemantauan Anda dengan ringkasan data blok makam, pesanan, penanggung jawab, perpanjangan, dan artikel sejarah TIMGRAVID.',
                 'suggestedPrompts' => [
                     'Apa saja yang bisa dilakukan?',
                     'Rekap status blok makam per lokasi',
@@ -67,7 +84,7 @@
         ];
     @endphp
 
-    <div class="flex-1 min-h-0 h-[calc(100dvh-5rem)] lg:h-auto flex flex-col overflow-hidden bg-white">
+    <div class="flex-1 min-h-0 h-[calc(100dvh-4rem)] sm:h-[calc(100dvh-5rem)] lg:h-auto flex flex-col overflow-hidden bg-white">
         @include('assistant.partials.workspace', [
             'isFullScreen' => true,
             'assistantEnabled' => $assistantEnabled,
