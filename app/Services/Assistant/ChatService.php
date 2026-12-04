@@ -555,15 +555,29 @@ class ChatService
 
     private function completeChat(array $messages): string
     {
-        if ($this->gemini !== null) {
-            return $this->gemini->chat($messages);
+        $provider = (string) config('assistant.provider', 'gemini');
+
+        if (in_array($provider, ['openai_compatible', 'openai-compatible', 'local'], true)) {
+            return app(OpenAiCompatibleClient::class)->chat($messages);
         }
 
-        if (config('assistant.provider', 'gemini') === 'gemini' && get_class($this->openAi) === OpenAiClient::class) {
-            return app(GeminiClient::class)->chat($messages);
+        if ($provider === 'gemini') {
+            if ($this->gemini !== null) {
+                return $this->gemini->chat($messages);
+            }
+
+            if (get_class($this->openAi) === OpenAiClient::class) {
+                return app(GeminiClient::class)->chat($messages);
+            }
+
+            return $this->openAi->chat($messages);
         }
 
-        return $this->openAi->chat($messages);
+        if ($provider === 'openai') {
+            return $this->openAi->chat($messages);
+        }
+
+        throw new AssistantServiceUnavailable("Provider asisten '$provider' tidak dikenali.");
     }
 
     private function outOfScopeMessage(string $audience): string

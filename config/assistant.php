@@ -15,6 +15,14 @@ return [
         'timeout' => (int) env('ASSISTANT_OPENAI_TIMEOUT', 60),
         'max_output_tokens' => (int) env('ASSISTANT_OPENAI_MAX_OUTPUT_TOKENS', 500),
     ],
+    'openai_compatible' => [
+        'base_url' => env('ASSISTANT_COMPATIBLE_URL', 'http://127.0.0.1:11434/v1'),
+        'api_key' => env('ASSISTANT_COMPATIBLE_KEY'),
+        'model' => env('ASSISTANT_COMPATIBLE_MODEL', 'qwen2.5:3b'),
+        'timeout' => (int) env('ASSISTANT_COMPATIBLE_TIMEOUT', 60),
+        'max_output_tokens' => (int) env('ASSISTANT_COMPATIBLE_MAX_OUTPUT_TOKENS', 500),
+        'temperature' => (float) env('ASSISTANT_COMPATIBLE_TEMPERATURE', 0.3),
+    ],
     'search' => [
         'result_limit' => (int) env('ASSISTANT_SEARCH_RESULT_LIMIT', 5),
     ],
