@@ -5,10 +5,16 @@ namespace App\Services\Assistant;
 use App\Models\HistoricalArticle;
 use App\Models\Order;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 
 class KnowledgeSearch
 {
+    private const STOPWORDS = [
+        'ada', 'adalah', 'agar', 'akan', 'apa', 'apakah', 'atau', 'bagaimana', 'bagi', 'bahwa',
+        'berapa', 'bisa', 'cara', 'dalam', 'dan', 'dari', 'dengan', 'di', 'dimana', 'ini', 'itu',
+        'jadi', 'juga', 'kapan', 'ke', 'kepada', 'mana', 'maupun', 'oleh', 'pada', 'sebagai', 'seperti', 'siapa',
+        'sudah', 'tentang', 'tersebut', 'tidak', 'untuk', 'yang',
+    ];
+
     public function __construct(private readonly SensitiveDataRedactor $redactor)
     {
     }
@@ -36,25 +42,18 @@ class KnowledgeSearch
     {
         $articles = HistoricalArticle::query()->where('is_published', true);
 
-        if (DB::connection()->getDriverName() === 'mysql') {
-            $fullText = HistoricalArticle::query()
-                ->where('is_published', true)
-                ->whereRaw('MATCH(title, summary, category, content) AGAINST (? IN NATURAL LANGUAGE MODE)', [$query])
-                ->select('historical_articles.*')
-                ->selectRaw('MATCH(title, summary, category, content) AGAINST (? IN NATURAL LANGUAGE MODE) AS assistant_relevance', [$query])
-                ->orderByDesc('assistant_relevance')
-                ->limit($limit)
-                ->get();
-
-            if ($fullText->isNotEmpty()) {
-                return $fullText->map(fn (HistoricalArticle $article): array => $this->articlePassage($article, $query))
-                    ->all();
-            }
-        }
-
         $this->whereArticleTerms($articles, $terms);
 
-        return $articles->orderByDesc('updated_at')
+        $scores = [];
+        $bindings = [];
+        foreach ($terms as $term) {
+            $scores[] = '(CASE WHEN title LIKE ? OR summary LIKE ? OR category LIKE ? OR content LIKE ? THEN 1 ELSE 0 END)';
+            array_push($bindings, ...array_fill(0, 4, '%' . $term . '%'));
+        }
+
+        return $articles->orderByRaw(implode(' + ', $scores) . ' DESC', $bindings)
+            ->orderByDesc('updated_at')
+            ->orderBy('id')
             ->limit($limit)
             ->get()
             ->map(fn (HistoricalArticle $article): array => $this->articlePassage($article, $query))
@@ -146,7 +145,7 @@ class KnowledgeSearch
 
         return array_slice(array_values(array_unique(array_filter(
             $terms,
-            static fn (string $term): bool => mb_strlen($term) >= 2,
+            static fn (string $term): bool => mb_strlen($term) >= 2 && ! in_array($term, self::STOPWORDS, true),
         ))), 0, 8);
     }
 
