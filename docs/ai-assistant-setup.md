@@ -46,6 +46,8 @@ The compatible adapter posts to `/chat/completions`. The base URL and model vary
 
 The assistant is disabled by default. Configure the selected provider before enabling it. If Laravel config is cached, refresh it with `php artisan config:clear` or rebuild the deployment config cache. OpenAI and Gemini API charges are separate from ChatGPT or Gemini subscriptions.
 
+For production, verify on the server that `APP_ENV=production` and `APP_DEBUG=false` in the effective environment, then rebuild the configuration cache with `php artisan config:cache`. Debug mode can expose stack traces and file paths on routes outside the chat endpoints. Verify these values in the deployed environment without exposing secrets.
+
 Apply the assistant and article-search migrations:
 
 ```sh
