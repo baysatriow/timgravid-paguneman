@@ -47,4 +47,37 @@ class ChatServiceIntentTest extends TestCase
             $reply['answer'],
         );
     }
+
+    /**
+     * @dataProvider staffRoutingProvider
+     */
+    public function test_staff_routing_is_unchanged(string $question, string $intent): void
+    {
+        $service = new ChatService(
+            new KnowledgeSearch(new SensitiveDataRedactor()),
+            $this->createMock(OpenAiClient::class),
+            new SensitiveDataRedactor(),
+            $this->createMock(FamilyGraphService::class),
+            $this->createMock(AvailabilityRecommendationService::class),
+        );
+        $method = new \ReflectionMethod($service, 'intent');
+        $method->setAccessible(true);
+
+        $this->assertSame($intent, $method->invoke($service, $question));
+    }
+
+    public static function staffRoutingProvider(): array
+    {
+        return [
+            ['Tahun berapa gapura makam dibangun?', 'general'],
+            ['Gerbang makam itu umurnya sudah berapa tahun?', 'general'],
+            ['Di blok mana beliau dimakamkan?', 'general'],
+            ['Apa saja yang dapat diceritakan tentang gapura lama?', 'general'],
+            ['Berapa jumlah blok makam?', 'block_status'],
+            ['Ada berapa blok yang tersedia?', 'block_status'],
+            ['Blok mana yang masih kosong?', 'block_status'],
+            ['Tampilkan status blok A', 'block_status'],
+            ['Apa saja yang bisa kamu lakukan?', 'capabilities'],
+        ];
+    }
 }
