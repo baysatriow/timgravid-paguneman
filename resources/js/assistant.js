@@ -137,7 +137,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const item = document.createElement('li');
                 item.className = 'rounded-lg bg-slate-50/90 border border-slate-200/70 px-3 py-2 text-xs leading-relaxed text-slate-600';
                 const link = document.createElement('a');
-                link.className = 'font-semibold text-[#274636] hover:underline decoration-[#b48f58] underline-offset-2';
+                link.className = 'inline-flex items-center min-h-11 min-w-11 font-semibold text-[#274636] hover:underline decoration-[#b48f58] underline-offset-2';
                 link.textContent = source.title;
                 try {
                     const url = new URL(source.url, window.location.origin);

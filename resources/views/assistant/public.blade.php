@@ -28,7 +28,7 @@
                 'conversationUrl' => url('/asisten-ai/history'),
                 'deleteUrl' => url('/asisten-ai/history'),
             ])
-            <p class="mt-4 max-w-3xl text-xs leading-relaxed text-[#686b5e]">Jawaban AI dapat keliru. Gunakan tautan sumber untuk memeriksa informasi dan hubungi yayasan untuk konfirmasi resmi.</p>
+            <p class="mt-4 max-w-3xl text-sm leading-relaxed text-[#686b5e]">Jawaban AI dapat keliru. Gunakan tautan sumber untuk memeriksa informasi dan hubungi yayasan untuk konfirmasi resmi.</p>
         </div>
     </section>
 @endsection

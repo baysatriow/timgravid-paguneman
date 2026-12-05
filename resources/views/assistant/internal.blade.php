@@ -11,11 +11,11 @@
         <div class="min-w-0">
             <div class="flex items-center gap-2">
                 <h1 class="font-serif font-bold text-base text-slate-800 leading-none truncate">Asisten AI</h1>
-                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80 shrink-0 capitalize">
+                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-sm font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80 shrink-0 capitalize">
                     Ruang kerja {{ str_replace('_', ' ', Auth::user()->role) }}
                 </span>
             </div>
-            <p class="text-[11px] text-slate-400 mt-1 leading-none truncate hidden sm:block">Rujukan artikel sejarah terbit &amp; operasional makam</p>
+            <p class="text-sm text-slate-400 mt-1 leading-none truncate hidden sm:block">Rujukan artikel sejarah terbit &amp; operasional makam</p>
         </div>
     </div>
 @endsection
