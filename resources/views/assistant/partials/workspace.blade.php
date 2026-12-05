@@ -218,7 +218,7 @@
         <!-- FORM INPUT & SUGGESTED PROMPTS -->
         <div class="{{ $isFullScreen ? 'px-3 sm:px-6 lg:px-8 pb-3 sm:pb-4 pt-2 border-t border-slate-200/70 bg-white/95 backdrop-blur-xs shrink-0 max-h-[70%] flex flex-col' : 'px-4 sm:px-8 pb-5 pt-2' }}">
             <div class="{{ $isFullScreen ? 'w-full min-h-0 flex flex-col' : 'w-full' }}">
-                <div data-prompts class="flex flex-wrap gap-1.5 sm:gap-2 mb-2.5 sm:mb-3 {{ $isFullScreen ? 'min-h-0 overflow-y-auto assistant-scroll' : '' }}">
+                <div data-prompts class="flex flex-wrap gap-1.5 sm:gap-2 mb-2.5 sm:mb-3 {{ $isFullScreen ? 'min-h-0 overflow-y-auto' : '' }}">
                     @foreach($suggestedPrompts as $prompt)
                         <button type="button" data-prompt="{{ $prompt }}" class="{{ $isFullScreen ? 'group max-w-full rounded-xl border border-slate-200/90 bg-slate-50/80 hover:bg-[#274636]/5 hover:border-[#274636]/30 px-3 py-1.5 text-xs text-slate-700 hover:text-[#274636] transition active:scale-[0.98] flex items-center gap-1.5 cursor-pointer' : 'max-w-full rounded-lg border border-[#d9d5ca] bg-[#fbfaf6] px-3 py-2 text-xs text-[#425b46] hover:border-[#a17d43] hover:bg-[#f5f2e9] transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a17d43]' }}">
                             @if($isFullScreen)
