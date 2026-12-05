@@ -24,9 +24,55 @@ document.addEventListener('DOMContentLoaded', () => {
         const chatTitleForm = root.querySelector('[data-chat-title-form]');
         const chatTitleInput = root.querySelector('[data-chat-title-input]');
         const chatTitleCancelBtn = root.querySelector('[data-chat-title-cancel]');
+        const historyToggle = root.querySelector('[data-history-toggle]');
+        const publicHistory = root.querySelector('[data-public-history]');
+        const historyBackdrop = root.querySelector('[data-history-backdrop]');
+        const historyClose = root.querySelector('[data-history-close]');
         let conversationId = null;
         let conversationTitle = '';
         let busy = false;
+
+        const publicPage = root.closest('[data-public-assistant-page]');
+        if (publicPage && window.visualViewport) {
+            const fitVisibleViewport = () => {
+                if (!form.contains(document.activeElement)) return;
+                publicPage.style.height = `${window.visualViewport.height}px`;
+                const formBounds = form.getBoundingClientRect();
+                if (formBounds.bottom > window.visualViewport.offsetTop + window.visualViewport.height) {
+                    form.scrollIntoView({ block: 'end' });
+                }
+            };
+            form.addEventListener('focusin', fitVisibleViewport);
+            form.addEventListener('focusout', (event) => {
+                if (!form.contains(event.relatedTarget)) publicPage.style.removeProperty('height');
+            });
+            window.visualViewport.addEventListener('resize', fitVisibleViewport);
+        }
+
+        if (historyToggle && publicHistory && historyBackdrop && historyClose) {
+            const closeHistory = (restoreFocus = false) => {
+                publicHistory.classList.add('hidden');
+                publicHistory.classList.remove('flex');
+                historyBackdrop.classList.add('hidden');
+                historyToggle.setAttribute('aria-expanded', 'false');
+                if (restoreFocus) historyToggle.focus();
+            };
+            historyToggle.addEventListener('click', () => {
+                publicHistory.classList.remove('hidden');
+                publicHistory.classList.add('flex');
+                historyBackdrop.classList.remove('hidden');
+                historyToggle.setAttribute('aria-expanded', 'true');
+                historyClose.focus();
+            });
+            historyClose.addEventListener('click', () => closeHistory(true));
+            historyBackdrop.addEventListener('click', () => closeHistory(true));
+            window.addEventListener('close-assistant-mobile-sidebar', () => closeHistory());
+            root.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && historyToggle.getAttribute('aria-expanded') === 'true') {
+                    closeHistory(true);
+                }
+            });
+        }
 
         const welcomeMarkup = transcript.querySelector('[data-welcome]')?.cloneNode(true) ?? null;
 
