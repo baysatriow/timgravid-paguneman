@@ -46,6 +46,11 @@ class ChatService
             return $this->result($this->outOfScopeMessage($audience), []);
         }
 
+        $contact = $this->foundationContactType($message);
+        if ($contact !== null) {
+            return $this->foundationContactReply($contact);
+        }
+
         $isOperator = in_array($user?->role, ['admin', 'super_admin'], true);
         $canReadStaffRecords = in_array($user?->role, ['admin', 'super_admin', 'approver', 'pengawas'], true);
         $canReadBlockStatus = in_array($user?->role, ['admin', 'super_admin', 'pengawas'], true);
@@ -141,7 +146,7 @@ class ChatService
 
     private function intent(string $message): string
     {
-        if (preg_match('/\b(?:nik|alamat|domisili|tagihan|invoice|pembayaran|kontak(?: darurat)?|nomor hp|nomor telepon|nomor email|telepon|telephone|phone|handphone|email|rekening)\b/iu', $message)) {
+        if (preg_match('/\b(?:nik|alamat(?:nya)?|address|domisili(?:nya)?|tagihan|invoice|pembayaran|kontak(?:nya| darurat)?|nomornya|nomor\s+(?:dia|beliau|mereka)|no\.?\s*(?:hp|telepon|wa)|telepon(?:nya)?|telephone|phone|handphone|hp|whatsapp|email(?:nya)?|rekening)\b/iu', $message)) {
             return 'sensitive';
         }
 
@@ -181,6 +186,43 @@ class ChatService
         }
 
         return 'general';
+    }
+
+    private function foundationContactType(string $message): ?string
+    {
+        $pattern = '/^\s*(?:(?:di\s+mana|dimana|apa(?:kah)?|berapa|bagaimana|tolong(?:\s+berikan)?|mohon(?:\s+berikan)?)\s+)?'
+            . '(?:(?:alamat\s+email|email)|(?:nomor\s+)?(?:telepon|telephone|phone|hp|handphone|whatsapp)|alamat|address)'
+            . '\s+(?:(?:dari|untuk)\s+)?(?:kantor(?:\s+yayasan)?|yayasan(?:\s+kantor)?)\s*[?.!]*\s*$/iu';
+
+        if (! preg_match($pattern, $message)) {
+            return null;
+        }
+
+        if (preg_match('/\bemail\b/iu', $message)) {
+            return 'email';
+        }
+
+        return preg_match('/\b(?:telepon|telephone|phone|hp|handphone|whatsapp)\b/iu', $message)
+            ? 'phone'
+            : 'address';
+    }
+
+    private function foundationContactReply(string $type): array
+    {
+        $value = trim((string) config("assistant.foundation_contacts.{$type}", ''));
+        $label = match ($type) {
+            'address' => 'Alamat',
+            'phone' => 'Nomor telepon',
+            'email' => 'Email',
+        };
+
+        return [
+            'answer' => $value === ''
+                ? "{$label} yayasan belum tersedia sebagai informasi publik yang disetujui."
+                : "{$label} yayasan: {$value}",
+            'sources' => [],
+            'created_at' => now()->toISOString(),
+        ];
     }
 
     private function capabilitiesReply(bool $isOperator, bool $canReadStaffRecords, bool $canReadBlockStatus): array

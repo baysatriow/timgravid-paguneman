@@ -2,6 +2,11 @@
 
 return [
     'enabled' => (bool) env('ASSISTANT_ENABLED', false),
+    'foundation_contacts' => [
+        'address' => env('ASSISTANT_FOUNDATION_ADDRESS'),
+        'phone' => env('ASSISTANT_FOUNDATION_PHONE'),
+        'email' => env('ASSISTANT_FOUNDATION_EMAIL'),
+    ],
     'provider' => env('ASSISTANT_PROVIDER', 'gemini'),
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY'),
