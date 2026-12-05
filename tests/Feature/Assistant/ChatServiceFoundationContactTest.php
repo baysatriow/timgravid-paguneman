@@ -33,6 +33,8 @@ class ChatServiceFoundationContactTest extends TestCase
                 'Berapa nomor telepon yayasan?' => 'Nomor telepon yayasan: 081234567890',
                 'Apa email yayasan?' => 'Email yayasan: kantor@example.test',
                 'Apa alamat email kantor?' => 'Email yayasan: kantor@example.test',
+                'Apa alamat yayasan Sajarah Timbanganten?' => 'Alamat yayasan: Jl. Contoh No. 12, Bandung',
+                'Apa alamat yayasan TIMGRAVID?' => 'Alamat yayasan: Jl. Contoh No. 12, Bandung',
             ] as $question => $answer) {
                 $this->assertSame($answer, $service->reply($question, $audience, $user)['answer']);
             }
@@ -71,7 +73,7 @@ class ChatServiceFoundationContactTest extends TestCase
             $conversation->messages()->create(['role' => 'user', 'content' => 'Siapa Siti Aminah?']);
             $conversation->messages()->create(['role' => 'assistant', 'content' => 'Siti Aminah.', 'sources' => []]);
 
-            foreach (['Nomor telepon Siti Aminah?', 'Alamat Siti Aminah di yayasan?', 'Bagaimana dengan alamatnya?', 'Bagaimana dengan nomornya?'] as $question) {
+            foreach (['Nomor telepon Siti Aminah?', 'Alamat Siti Aminah di yayasan?', 'Alamat yayasan Sajarah Timbanganten dan Siti?', 'Bagaimana dengan alamatnya?', 'Bagaimana dengan nomornya?'] as $question) {
                 $reply = $service->reply($question, $audience, $actor, $conversation->uuid, 'test-session');
                 $this->assertStringContainsString('data pribadi', $reply['answer']);
                 $this->assertStringNotContainsString('081234567890', $reply['answer']);

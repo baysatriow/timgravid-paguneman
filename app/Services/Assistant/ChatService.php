@@ -192,7 +192,8 @@ class ChatService
     {
         $pattern = '/^\s*(?:(?:di\s+mana|dimana|apa(?:kah)?|berapa|bagaimana|tolong(?:\s+berikan)?|mohon(?:\s+berikan)?)\s+)?'
             . '(?:(?:alamat\s+email|email)|(?:nomor\s+)?(?:telepon|telephone|phone|hp|handphone|whatsapp)|alamat|address)'
-            . '\s+(?:(?:dari|untuk)\s+)?(?:kantor(?:\s+yayasan)?|yayasan(?:\s+kantor)?)\s*[?.!]*\s*$/iu';
+            . '\s+(?:(?:dari|untuk)\s+)?(?:kantor(?:\s+yayasan)?|yayasan(?:\s+kantor)?)'
+            . '(?:\s+(?:sajarah\s+timbanganten|timgravid))?\s*[?.!]*\s*$/iu';
 
         if (! preg_match($pattern, $message)) {
             return null;
