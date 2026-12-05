@@ -27,6 +27,13 @@ document.addEventListener('DOMContentLoaded', () => {
         let conversationId = null;
         let conversationTitle = '';
         let busy = false;
+        let viewToken = 0;
+
+        function invalidateView() {
+            viewToken += 1;
+            busy = false;
+            setSendingState(false);
+        }
 
         const welcomeMarkup = transcript.querySelector('[data-welcome]')?.cloneNode(true) ?? null;
 
@@ -435,6 +442,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         function resetTranscript() {
+            invalidateView();
             transcript.replaceChildren();
             if (welcomeMarkup) transcript.append(welcomeMarkup.cloneNode(true));
             conversationId = null;
@@ -664,8 +672,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         async function openConversation(id) {
             clearError();
+            invalidateView();
+            const token = viewToken;
             try {
                 const data = await api(`${root.dataset.conversationUrl}/${encodeURIComponent(id)}`);
+                if (token !== viewToken) return;
                 conversationId = data?.conversation?.id ?? id;
                 updateChatTitleHeader(data?.conversation?.title || 'Percakapan tanpa judul', true);
                 transcript.replaceChildren();
@@ -679,6 +690,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 scrollToLatest();
                 window.dispatchEvent(new CustomEvent('close-assistant-mobile-sidebar'));
             } catch (error) {
+                if (token !== viewToken) return;
                 showError(error.message || 'Riwayat percakapan tidak dapat dibuka.');
             }
         }
@@ -687,6 +699,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const message = value.trim();
             if (!message || busy || !enabled) return;
             busy = true;
+            const token = viewToken;
             clearError();
             setSendingState(true);
             setPromptsVisible(false);
@@ -702,6 +715,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     method: 'POST',
                     body: JSON.stringify({ message, conversation_id: conversationId }),
                 });
+                if (token !== viewToken) {
+                    await loadHistory();
+                    return;
+                }
                 pending.remove();
                 conversationId = reply.conversation_id;
                 renderMessage('assistant', reply.answer, reply.sources ?? []);
@@ -709,15 +726,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 await loadHistory();
                 clearButton.classList.remove('hidden');
             } catch (error) {
+                if (token !== viewToken) return;
                 pending.remove();
                 const messageText = error.message || 'Asisten belum dapat menjawab saat ini.';
                 renderMessage('assistant', messageText);
                 showError(messageText);
                 setStatus('Layanan belum terhubung', 'offline');
             } finally {
-                busy = false;
-                setSendingState(false);
-                input.focus();
+                if (token === viewToken) {
+                    busy = false;
+                    setSendingState(false);
+                    input.focus();
+                }
             }
         }
 
