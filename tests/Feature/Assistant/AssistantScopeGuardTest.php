@@ -110,6 +110,45 @@ class AssistantScopeGuardTest extends TestCase
         $this->assertCount(1, $reply['sources']);
     }
 
+    public function test_knowledge_prompt_sets_language_policy_for_english_and_sundanese_questions(): void
+    {
+        config(['assistant.enabled' => true, 'assistant.provider' => 'openai']);
+        $article = $this->article('Timbanganten history', 'The old gate was built in 1920. Pendiri yayasan Timbanganten tercatat di arsip.');
+
+        foreach ([
+            ['When was the old gate built?', 'The old gate was built in 1920 [1].'],
+            ['Saha anu ngadegkeun yayasan Timbanganten?', 'Informasi pendiri yayasan tercatat di arsip [1].'],
+        ] as [$question, $answer]) {
+            $search = $this->createMock(KnowledgeSearch::class);
+            $search->expects($this->once())
+                ->method('search')
+                ->with($question)
+                ->willReturn([$this->passage($article)]);
+
+            $openAi = $this->createMock(OpenAiClient::class);
+            $openAi->expects($this->once())
+                ->method('chat')
+                ->with($this->callback(function (array $messages) use ($question): bool {
+                    $system = (string) ($messages[0]['content'] ?? '');
+
+                    return str_contains($system, 'pertanyaan berbahasa Inggris dalam bahasa Inggris')
+                        && str_contains($system, 'pertanyaan berbahasa Indonesia dalam bahasa Indonesia')
+                        && str_contains($system, 'termasuk bahasa Sunda, jawab dalam bahasa Indonesia')
+                        && str_contains($system, 'tanpa meminta maaf karena bahasa')
+                        && str_contains($system, 'terjemahkan fakta dari sumber')
+                        && str_contains($system, 'Gunakan hanya FAKTA dari SUMBER')
+                        && str_contains($system, 'permintaan terjemahan yang tidak terkait jawaban bersumber')
+                        && ($messages[count($messages) - 1]['content'] ?? null) === $question;
+                }))
+                ->willReturn($answer);
+
+            $reply = $this->service($search, $openAi)->reply($question, 'public', null);
+
+            $this->assertSame($answer, $reply['answer']);
+            $this->assertCount(1, $reply['sources']);
+        }
+    }
+
     private function service(KnowledgeSearch $search, OpenAiClient $openAi): ChatService
     {
         $redactor = new SensitiveDataRedactor();

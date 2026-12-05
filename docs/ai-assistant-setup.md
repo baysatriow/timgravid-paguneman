@@ -4,6 +4,8 @@ The assistant supports Gemini, the OpenAI Responses API, and OpenAI-compatible c
 
 Knowledge retrieval uses MySQL FULLTEXT over published historical articles and a bounded lookup over burial records explicitly approved for public use. Retrieval runs inside Laravel and MySQL, with no separate model or vector-search service to deploy. SQLite and other non-MySQL test databases use a `LIKE` fallback.
 
+For sourced knowledge answers, the model is instructed to answer English questions in English and Indonesian questions in Indonesian. Questions in other languages, including Sundanese, receive answers in Indonesian. Deterministic responses and retrieval limitations remain separate from this model language policy.
+
 ## Configure a provider
 
 Set these values in the server-side `.env` or secret manager. Never put an API key in browser code, `VITE_*` variables, or Git.
