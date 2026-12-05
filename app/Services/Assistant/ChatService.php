@@ -145,7 +145,7 @@ class ChatService
             return 'sensitive';
         }
 
-        if (preg_match('/\b(?:bisa\s+apa|apa\s+(?:saja\s+)?(?:yang\s+)?(?:bisa|dapat)|kemampuan\s+asisten|fitur\s+asisten|bantuan\s+asisten)\b/iu', $message)) {
+        if (preg_match('/\b(?:bisa\s+apa|apa\s+(?:saja\s+)?(?:yang\s+)?(?:bisa|dapat)\s+(?:kamu|anda|asisten|dibantu|dilakukan)|kemampuan\s+asisten|fitur\s+asisten|bantuan\s+asisten)\b/iu', $message)) {
             return 'capabilities';
         }
 
@@ -171,8 +171,9 @@ class ChatService
             return 'orders';
         }
 
-        if (preg_match('/\b(?:blok|blok\s+makam|makam)\b/iu', $message)
-            && preg_match('/\b(?:status|tersedia|kosong|dipesan|terisi|penuh|jumlah|berapa|rekap|daftar|data|sisa|mana)\b/iu', $message)) {
+        if ((preg_match('/\b(?:blok|blok\s+makam|makam)\b/iu', $message)
+                && preg_match('/\b(?:status|tersedia|kosong|dipesan|terisi|penuh|jumlah|rekap|sisa)\b/iu', $message))
+            || preg_match('/\bblok\b.*\b(?:daftar|data)\b|\b(?:daftar|data)\b.*\bblok\b|\bberapa\s+(?:jumlah\s+)?blok\b|\bblok\s+(?:makam\s+)?(?:yang\s+)?(?:ada\s+)?berapa\b/iu', $message)) {
             return 'block_status';
         }
 
