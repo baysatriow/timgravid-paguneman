@@ -6,22 +6,25 @@ class SensitiveDataRedactor
 {
     public function redact(string $text): string
     {
+        $addressValue = '(?:(?:\b(?:jl|gg|no)\.)|[^\r\n,;.!?])+?';
+        $addressEnd = '(?=[ \t]*(?:[,;.!?\r\n]|$|\b(?:lalu|kemudian)\b))';
+
         $patterns = [
+            // Explicit address values and street or neighborhood addresses.
+            '/\b(?:alamat|address|domisili)(?:[ \t]+(?:saya|rumah|tinggal))?[ \t]*(?::|=|\b(?:adalah|di)\b)[ \t]*\K' . $addressValue . $addressEnd . '/iu',
+            '/\b(?:jalan|jl\.?|gang|gg\.?)[ \t]+' . $addressValue . $addressEnd . '/iu',
+            '/\bRT[ \t]*\d{1,3}(?:[ \t]*\/[ \t]*RW[ \t]*\d{1,3})?\b/iu',
+            // Labeled account numbers and financial amounts.
+            '/\b(?:(?:no(?:mor)?\.?[ \t]*)?rekening|tagihan|invoice|pembayaran|transfer)[ \t]*(?::|=|adalah)?[ \t]*(?:(?:bank[ \t]+\p{L}+|(?!IDR\b|RP\b)(?-i:[A-Z]{2,}))[ \t]*:?[ \t]*)?\K(?:Rp\.?|IDR)?[ \t]*\d(?:[\d., -]*\d)?(?:[ \t]*(?:ribu|rb|juta|jt|miliar))?\b/iu',
+            '/\bkontak[ \t]+darurat[ \t]*[:=][ \t]*\K' . $addressValue . $addressEnd . '/iu',
             // NIK, including values with visual separators or labels.
             '/\b\d{4}[ .-]?\d{4}[ .-]?\d{4}[ .-]?\d{4}\b/u',
             // Email addresses.
             '/\b[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}\b/iu',
-            // Currency values and labeled financial details.
-            '/\b(?:Rp\.?|IDR)\s*[0-9][0-9., ]*/iu',
-            '/(?<!\w)[0-9]+(?:[.,][0-9]+)?\s*(?:ribu|rb|juta|jt|miliar)\b/iu',
-            '/\b(?:tagihan|invoice|pembayaran|transfer|rekening|no\.?\s*rekening)\b[^\r\n;]*/iu',
-            '/\bkontak\s+darurat\b[^\r\n;]*/iu',
-            // Indonesian mobile or landline numbers, with optional country prefix and separators (exclude dd-mm-yyyy dates).
-            '/(?<!\d)(?!\d{2}-\d{2}-\d{4}\b)(?:\+?62|0)(?:[ .\-]?\d){8,13}(?!\d)/u',
-            // Explicitly labeled phone/contact values, including landlines.
-            '/\b(?:no\.?\s*(?:hp|telepon|kontak)|telepon|telephone|phone|handphone|hp|kontak(?:\s+darurat)?)\s*[:=]\s*[^\r\n,;]+/iu',
-            // Explicit home/contact addresses in user-provided text.
-            '/\b(?:alamat|address|domisili)(?:\s+(?:saya|rumah|tinggal))?\s*(?::|=|\b(?:adalah|di)\b)?\s*[^\r\n;]+/iu',
+            // Indonesian mobile or landline numbers, including parenthesized prefixes.
+            '/(?<![\d\w])(?:\+?62[ .-]*\(?\d{2,4}\)?|\(?0\d{2,4}\)?)(?:[ .-]?\d){6,10}(?![ .-]?\d)/u',
+            // Other explicitly labeled phone numbers.
+            '/\b(?:(?:no(?:mor)?\.?[ \t]*)?(?:hp|telepon|telephone|phone|handphone|kontak)(?:[ \t]+darurat)?)[ \t]*[:=][ \t]*\K\+?\d(?:[ .-]*\d){5,14}\b/iu',
         ];
 
         return trim((string) preg_replace($patterns, '[disamarkan]', $text));
