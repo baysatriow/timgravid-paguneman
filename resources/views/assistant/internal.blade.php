@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Asisten AI')
-@section('main_class', 'p-0 overflow-hidden flex flex-col h-[calc(100dvh-4rem)] sm:h-[calc(100dvh-5rem)] lg:h-auto')
+@section('main_class', '!flex-none h-[calc(100dvh-4rem)] sm:h-[calc(100dvh-5rem)] lg:!flex-1 lg:h-auto p-0 overflow-hidden flex flex-col')
 
 @section('header_left')
     <div class="flex items-center gap-3 min-w-0">
@@ -84,7 +84,7 @@
         ];
     @endphp
 
-    <div class="flex-1 min-h-0 h-[calc(100dvh-4rem)] sm:h-[calc(100dvh-5rem)] lg:h-auto flex flex-col overflow-hidden bg-white">
+    <div class="w-full h-full min-h-0 flex-1 flex flex-col overflow-hidden bg-white">
         @include('assistant.partials.workspace', [
             'isFullScreen' => true,
             'assistantEnabled' => $assistantEnabled,
