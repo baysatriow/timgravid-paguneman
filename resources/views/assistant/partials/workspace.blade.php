@@ -70,7 +70,7 @@
             <!-- Mobile Header Drawer with Close Button -->
             <div class="lg:hidden flex items-center justify-between px-4 py-3.5 border-b border-slate-200/80 bg-white">
                 <span class="font-bold text-sm text-slate-800">Riwayat Percakapan</span>
-                <button type="button" @click="mobileSidebarOpen = false" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition" aria-label="Tutup riwayat">
+                <button type="button" data-compact-action="true" @click="mobileSidebarOpen = false" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer" aria-label="Tutup riwayat">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
             </div>
@@ -132,7 +132,7 @@
                     <!-- Judul Percakapan Aktif + Inline Edit -->
                     <div data-chat-title-display class="flex items-center gap-1.5 min-w-0">
                         <h2 data-chat-title class="text-sm font-semibold text-slate-800 truncate" title="Percakapan Baru">Percakapan Baru</h2>
-                        <button type="button" data-edit-chat-title class="hidden p-1.5 rounded-lg text-slate-400 hover:text-[#274636] hover:bg-slate-100 transition shrink-0 cursor-pointer" title="Ubah judul percakapan" aria-label="Ubah judul percakapan">
+                        <button type="button" data-compact-action="true" data-edit-chat-title class="hidden inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-[#274636] hover:bg-slate-100 transition shrink-0 cursor-pointer" title="Ubah judul percakapan" aria-label="Ubah judul percakapan">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
                         </button>
                     </div>
@@ -160,7 +160,7 @@
                         <div x-show="openNotice" @click.away="openNotice = false" x-transition.opacity.duration.150ms x-cloak class="absolute right-0 top-full mt-2 w-72 sm:w-96 p-4 rounded-2xl bg-white border border-slate-200 shadow-xl z-50 text-xs text-slate-600 leading-relaxed">
                             <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
                                 <span class="font-bold text-slate-800">Kebijakan Privasi Asisten</span>
-                                <button type="button" @click="openNotice = false" aria-label="Tutup panduan privasi" class="text-slate-400 hover:text-slate-600 font-bold text-sm leading-none cursor-pointer">&times;</button>
+                                <button type="button" data-compact-action="true" @click="openNotice = false" aria-label="Tutup panduan privasi" class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 font-bold text-sm leading-none cursor-pointer">&times;</button>
                             </div>
                             <p>{{ $privacyNotice }}</p>
                         </div>
@@ -267,10 +267,14 @@
 </div>
 
 <style>
-    [data-assistant-chat] button,
+    [data-assistant-chat] button:not([data-compact-action]),
     [data-assistant-chat] input {
         min-width: 44px;
         min-height: 44px;
+    }
+    [data-assistant-chat] button[data-compact-action] {
+        min-width: 28px;
+        min-height: 28px;
     }
     [data-assistant-chat] :is(.text-xs, [class~="text-[10px]"], [class~="text-[11px]"], [class~="text-[12px]"]) {
         font-size: 0.875rem;
