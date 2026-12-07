@@ -28,7 +28,7 @@
         }
     }"
     @close-assistant-mobile-sidebar.window="mobileSidebarOpen = false"
-    class="{{ $isFullScreen ? 'relative w-full h-full min-h-0 flex-1 flex bg-white overflow-hidden' : 'grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] bg-white border border-[#d9d5ca] shadow-[0_24px_80px_rgba(26,46,35,0.13)] min-h-[640px] overflow-hidden rounded-xl' }}"
+    class="{{ $isFullScreen ? 'relative w-full h-full min-h-0 flex-1 flex bg-white overflow-hidden' : 'relative flex flex-1 min-h-0 bg-white border border-[#d9d5ca] shadow-[0_24px_80px_rgba(26,46,35,0.13)] overflow-hidden rounded-xl' }}"
 >
     <!-- BACKDROP MOBILE DRAWER -->
     @if($isFullScreen)
@@ -46,9 +46,14 @@
         ></div>
     @endif
 
+    @if(!$isFullScreen)
+        <div data-history-backdrop class="hidden absolute inset-0 bg-slate-900/50 z-20 lg:hidden"></div>
+    @endif
+
     <!-- ASIDE / RIWAYAT (MOBILE SLIDE-OVER + DESKTOP COLLAPSIBLE) -->
     <aside
-        class="{{ $isFullScreen ? 'fixed inset-y-0 left-0 z-50 w-[85vw] max-w-72 lg:static h-full min-h-0 flex flex-col border-r border-slate-200/80 bg-slate-50/90 shadow-2xl lg:shadow-none transition-all duration-200 ease-in-out overflow-hidden shrink-0' : 'border-b lg:border-b-0 lg:border-r border-[#e7e1d4] bg-[#f5f2e9] flex flex-col min-w-0' }}"
+        @if(!$isFullScreen) id="public-assistant-history" data-public-history @endif
+        class="{{ $isFullScreen ? 'fixed inset-y-0 left-0 z-50 w-[85vw] max-w-72 lg:static h-full min-h-0 flex flex-col border-r border-slate-200/80 bg-slate-50/90 shadow-2xl lg:shadow-none transition-all duration-200 ease-in-out overflow-hidden shrink-0' : 'hidden lg:flex absolute lg:static inset-y-0 left-0 z-30 w-[85%] max-w-[260px] lg:w-[260px] shrink-0 flex-col min-h-0 border-r border-[#e7e1d4] bg-[#f5f2e9]' }}"
         @if($isFullScreen)
             :class="[
                 mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
@@ -56,6 +61,11 @@
             ]"
         @endif
     >
+        @if(!$isFullScreen)
+            <div class="lg:hidden flex justify-end px-4 pt-3">
+                <button type="button" data-history-close class="text-sm font-semibold text-[#274636]" aria-label="Tutup riwayat">Tutup</button>
+            </div>
+        @endif
         @if($isFullScreen)
             <!-- Mobile Header Drawer with Close Button -->
             <div class="lg:hidden flex items-center justify-between px-4 py-3.5 border-b border-slate-200/80 bg-white">
@@ -85,7 +95,7 @@
 
         <p data-history-empty class="{{ $isFullScreen ? 'px-4 py-3 text-xs leading-relaxed text-slate-400' : 'px-4 pb-5 text-xs leading-relaxed text-[#686b5e]' }}">Percakapan Anda akan tersimpan di sini pada sesi ini.</p>
 
-        <nav data-history-list aria-label="Riwayat percakapan" class="{{ $isFullScreen ? 'px-2.5 pb-3 space-y-1 flex-1 min-h-0 overflow-y-auto assistant-scroll' : 'px-2.5 pb-4 space-y-1 max-h-64 lg:max-h-[430px] overflow-y-auto assistant-scroll' }}"></nav>
+        <nav data-history-list aria-label="Riwayat percakapan" class="{{ $isFullScreen ? 'px-2.5 pb-3 space-y-1 flex-1 min-h-0 overflow-y-auto assistant-scroll' : 'px-2.5 pb-4 space-y-1 flex-1 min-h-0 overflow-y-auto assistant-scroll' }}"></nav>
 
         <div class="{{ $isFullScreen ? 'mt-auto p-3 border-t border-slate-200/80 bg-white/70 shrink-0 space-y-2.5' : 'mt-auto px-4 py-3.5 border-t border-[#e7e1d4] space-y-2.5 shrink-0' }}">
             <button type="button" data-clear-all-history class="hidden w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:text-rose-700 bg-white hover:bg-rose-50 border border-slate-200/90 hover:border-rose-200 transition shadow-2xs cursor-pointer" title="Hapus semua percakapan">
@@ -166,10 +176,11 @@
             </header>
         @else
             <!-- HEADER STANDAR (UNTUK PUBLIK) -->
-            <header class="px-5 sm:px-8 py-5 border-b border-[#e7e1d4] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <header class="px-4 sm:px-8 py-2 border-b border-[#e7e1d4] flex items-center justify-between gap-3 shrink-0">
+                <button type="button" data-history-toggle aria-controls="public-assistant-history" aria-expanded="false" class="lg:hidden rounded-lg border border-[#d9d5ca] px-3 py-2 text-xs font-semibold text-[#274636]">Riwayat</button>
                 <div>
                     <p class="text-xs tracking-wide text-[#7b765f]">{{ $audienceLabel }}</p>
-                    <h2 class="font-serif text-2xl text-[#274636] mt-1">{{ $conversationTitle }}</h2>
+                    <h2 class="font-serif text-base sm:text-xl text-[#274636]">{{ $conversationTitle }}</h2>
                 </div>
                 <div data-assistant-status role="status" class="inline-flex items-center gap-2 text-xs font-semibold text-[#486b52]">
                     <span data-status-dot class="w-2 h-2 rounded-full bg-[#73936b]"></span>
@@ -177,13 +188,13 @@
                 </div>
             </header>
 
-            <div class="px-5 sm:px-8 py-3.5 bg-[#faf9f5] border-b border-[#e7e1d4] text-xs leading-relaxed text-[#5f6258]">
-                {{ $privacyNotice }}
-            </div>
         @endif
 
         <!-- TRANSCRIPT PESAN -->
-        <div data-transcript-scroll class="{{ $isFullScreen ? 'flex-1 min-h-0 overflow-y-auto assistant-scroll' : 'flex-1 overflow-y-auto assistant-scroll min-h-[330px] max-h-[58vh] lg:max-h-[520px]' }}">
+        <div data-transcript-scroll class="flex-1 min-h-0 overflow-y-auto assistant-scroll">
+            @if(!$isFullScreen)
+                <div class="px-4 sm:px-8 py-3 bg-[#faf9f5] border-b border-[#e7e1d4] text-xs leading-relaxed text-[#5f6258]">{{ $privacyNotice }}</div>
+            @endif
             <div data-transcript aria-live="polite" aria-relevant="additions text" class="{{ $isFullScreen ? 'w-full px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5' : 'px-4 sm:px-8 py-6 space-y-6' }}">
                 <article data-welcome class="{{ $isFullScreen ? 'w-full' : 'w-full' }}">
                     @if($isFullScreen)
@@ -216,9 +227,9 @@
         </div>
 
         <!-- FORM INPUT & SUGGESTED PROMPTS -->
-        <div class="{{ $isFullScreen ? 'px-3 sm:px-6 lg:px-8 pb-3 sm:pb-4 pt-2 border-t border-slate-200/70 bg-white/95 backdrop-blur-xs shrink-0' : 'px-4 sm:px-8 pb-5 pt-2' }}">
+        <div class="{{ $isFullScreen ? 'px-3 sm:px-6 lg:px-8 pb-3 sm:pb-4 pt-2 border-t border-slate-200/70 bg-white/95 backdrop-blur-xs shrink-0' : 'px-4 sm:px-8 pb-2 pt-2 border-t border-[#e7e1d4] shrink-0' }}">
             <div class="w-full">
-                <div data-prompts class="flex flex-nowrap overflow-x-auto pb-1.5 sm:pb-0 sm:flex-wrap sm:overflow-visible gap-1.5 sm:gap-2 mb-2.5 sm:mb-3 assistant-scroll">
+                <div data-prompts class="{{ $isFullScreen ? 'flex flex-nowrap overflow-x-auto pb-1.5 sm:pb-0 sm:flex-wrap sm:overflow-visible gap-1.5 sm:gap-2 mb-2.5 sm:mb-3 assistant-scroll' : 'flex flex-nowrap overflow-x-auto pb-1.5 gap-1.5 sm:gap-2 mb-2 assistant-scroll' }}">
                     @foreach($suggestedPrompts as $prompt)
                         <button type="button" data-prompt="{{ $prompt }}" class="{{ $isFullScreen ? 'group shrink-0 sm:shrink rounded-xl border border-slate-200/90 bg-slate-50/80 hover:bg-[#274636]/5 hover:border-[#274636]/30 px-3 py-1.5 text-xs text-slate-700 hover:text-[#274636] transition active:scale-[0.98] flex items-center gap-1.5 cursor-pointer' : 'shrink-0 sm:shrink rounded-lg border border-[#d9d5ca] bg-[#fbfaf6] px-3 py-2 text-xs text-[#425b46] hover:border-[#a17d43] hover:bg-[#f5f2e9] transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a17d43]' }}">
                             @if($isFullScreen)
@@ -231,7 +242,7 @@
 
                 <form data-chat-form data-no-global-loading class="{{ $isFullScreen ? 'rounded-2xl border border-slate-300/90 bg-white focus-within:border-[#274636] focus-within:ring-2 focus-within:ring-[#274636]/15 shadow-xs transition overflow-hidden' : 'rounded-xl border border-[#c9c8bc] bg-white focus-within:border-[#58765c] focus-within:ring-1 focus-within:ring-[#58765c] overflow-hidden' }}">
                     <label for="assistant-message" class="sr-only">Tulis pertanyaan</label>
-                    <textarea id="assistant-message" data-message-input rows="2" maxlength="2000" placeholder="Tulis pertanyaan Anda seputar sejarah atau operasional..." class="{{ $isFullScreen ? 'block w-full resize-none min-h-[46px] max-h-32 border-0 bg-transparent px-3.5 sm:px-4 pt-2.5 sm:pt-3 pb-1 text-base sm:text-sm leading-relaxed text-slate-800 placeholder:text-slate-400 focus:ring-0 focus:outline-none' : 'block w-full resize-y min-h-[72px] border-0 bg-transparent px-4 pt-3.5 text-base sm:text-sm leading-relaxed text-[#252a25] placeholder:text-[#888b80] focus:ring-0 focus:outline-none' }}" {{ $assistantEnabled ? '' : 'disabled' }}></textarea>
+                    <textarea id="assistant-message" data-message-input rows="2" maxlength="2000" placeholder="Tulis pertanyaan Anda seputar sejarah atau operasional..." class="{{ $isFullScreen ? 'block w-full resize-none min-h-[46px] max-h-32 border-0 bg-transparent px-3.5 sm:px-4 pt-2.5 sm:pt-3 pb-1 text-base sm:text-sm leading-relaxed text-slate-800 placeholder:text-slate-400 focus:ring-0 focus:outline-none' : 'block w-full resize-none min-h-[72px] max-h-32 border-0 bg-transparent px-4 pt-3.5 text-base sm:text-sm leading-relaxed text-[#252a25] placeholder:text-[#888b80] focus:ring-0 focus:outline-none' }}" {{ $assistantEnabled ? '' : 'disabled' }}></textarea>
                     <div class="flex items-center justify-between gap-3 px-3.5 pb-2.5 pt-1">
                         <p class="text-[11px] text-slate-400 hidden sm:block">Tekan <kbd class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px] border border-slate-200">Enter</kbd> kirim &middot; <kbd class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px] border border-slate-200">Shift+Enter</kbd> baris baru</p>
                         <div class="flex items-center gap-2.5 ml-auto">
