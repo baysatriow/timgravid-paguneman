@@ -72,3 +72,11 @@ Do not approve a burial record for public AI search until the organization has a
 The `ASSISTANT_PROVIDER` value selects one model adapter: `gemini`, `openai`, or `openai_compatible`. Source retrieval remains inside Laravel and MySQL; it uses MySQL FULLTEXT for published articles and a bounded lookup for explicitly approved public burial records. Operational checks remain deterministic, read-only Laravel queries. The same grounding and redaction rules apply to every adapter.
 
 The Laravel chat API contract remains documented in [`docs/api/ai-assistant.openapi.yaml`](api/ai-assistant.openapi.yaml). Public chat is rate-limited to 6 requests/minute; staff chat is rate-limited to 20 requests/minute. Keep any provider-side production usage limits in the corresponding billing or service settings as well.
+
+## Kontak yayasan untuk asisten
+
+Setelah yayasan menyetujui kontak untuk publikasi, isi `ASSISTANT_FOUNDATION_ADDRESS`,
+`ASSISTANT_FOUNDATION_PHONE`, dan `ASSISTANT_FOUNDATION_EMAIL` di lingkungan aplikasi.
+Nilai tersebut dipublikasikan persis seperti yang dikonfigurasi untuk pertanyaan kontak
+yayasan atau kantor; jangan masukkan kontak pribadi. Nilai kosong menghasilkan jawaban
+bahwa informasi belum tersedia. Muat ulang konfigurasi cache Laravel setelah mengubahnya.
