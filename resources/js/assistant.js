@@ -582,54 +582,177 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        async function promptRenameConversation(id, currentTitle = '') {
-            let newTitle = null;
-            if (window.Swal) {
-                const result = await Swal.fire({
-                    title: 'Ubah Judul Percakapan',
-                    input: 'text',
-                    inputValue: currentTitle || '',
-                    inputPlaceholder: 'Masukkan judul percakapan...',
-                    inputAttributes: { maxlength: '120' },
-                    showCancelButton: true,
-                    confirmButtonText: 'Simpan',
-                    cancelButtonText: 'Batal',
-                    inputValidator: (value) => {
-                        if (!value || !value.trim()) {
-                            return 'Judul percakapan tidak boleh kosong.';
-                        }
-                        return null;
-                    },
-                });
-                if (result.isConfirmed) {
-                    newTitle = result.value;
-                }
-            } else {
-                newTitle = window.prompt('Ubah judul percakapan:', currentTitle || '');
-            }
+        function openAssistantDialog({
+            title,
+            message = '',
+            confirmLabel = 'Ya, Lanjutkan',
+            cancelLabel = 'Batal',
+            tone = 'primary',
+            input = false,
+            inputValue = '',
+            inputPlaceholder = '',
+        }) {
+            return new Promise((resolve) => {
+                const overlay = document.createElement('div');
+                overlay.className = 'fixed inset-0 z-[99995] flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs';
+                overlay.setAttribute('role', 'dialog');
+                overlay.setAttribute('aria-modal', 'true');
 
-            if (typeof newTitle !== 'string' || !newTitle.trim()) return;
-            await saveConversationTitle(id, newTitle);
+                const card = document.createElement('div');
+                card.className = 'w-full max-w-sm rounded-2xl bg-[#FDFCF9] border border-[#E0DCD3] shadow-2xl overflow-hidden';
+
+                const isDanger = tone === 'danger';
+                const iconBg = isDanger ? 'bg-rose-100 text-rose-700' : 'bg-[#e7f0ea] text-[#274636]';
+                const iconSvg = isDanger
+                    ? '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>'
+                    : '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>';
+
+                const body = document.createElement('div');
+                body.className = 'p-5 space-y-3';
+
+                const header = document.createElement('div');
+                header.className = 'flex items-start gap-3';
+
+                const iconEl = document.createElement('span');
+                iconEl.className = `shrink-0 w-10 h-10 rounded-xl inline-flex items-center justify-center ${iconBg}`;
+                iconEl.innerHTML = iconSvg;
+
+                const textWrap = document.createElement('div');
+                textWrap.className = 'min-w-0 flex-1';
+
+                const titleEl = document.createElement('h3');
+                titleEl.className = 'font-serif text-base font-bold text-[#274636] leading-snug';
+                titleEl.textContent = title;
+                textWrap.append(titleEl);
+
+                if (message) {
+                    const msgEl = document.createElement('p');
+                    msgEl.className = 'mt-1 text-xs sm:text-sm leading-relaxed text-slate-600';
+                    msgEl.textContent = message;
+                    textWrap.append(msgEl);
+                }
+
+                header.append(iconEl, textWrap);
+                body.append(header);
+
+                let inputEl = null;
+                let validationEl = null;
+                if (input) {
+                    inputEl = document.createElement('input');
+                    inputEl.type = 'text';
+                    inputEl.maxLength = 120;
+                    inputEl.value = inputValue || '';
+                    inputEl.placeholder = inputPlaceholder || '';
+                    inputEl.className = 'w-full h-10 rounded-lg border border-[#cdd8d1] bg-white px-3 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#274636] focus:ring-2 focus:ring-[#274636]/20';
+                    validationEl = document.createElement('p');
+                    validationEl.className = 'hidden text-xs font-semibold text-rose-600';
+                    body.append(inputEl, validationEl);
+                }
+
+                const footer = document.createElement('div');
+                footer.className = 'px-5 py-3.5 bg-[#f5f3ec] border-t border-[#e7e1d4] grid grid-cols-2 sm:flex sm:justify-end gap-2';
+
+                const cancelBtn = document.createElement('button');
+                cancelBtn.type = 'button';
+                cancelBtn.className = 'h-10 px-4 rounded-lg border border-[#d5d0c4] bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 transition cursor-pointer';
+                cancelBtn.textContent = cancelLabel;
+
+                const confirmBtn = document.createElement('button');
+                confirmBtn.type = 'button';
+                confirmBtn.className = isDanger
+                    ? 'h-10 px-4 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer'
+                    : 'h-10 px-4 rounded-lg bg-[#274636] hover:bg-[#1e382b] text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer';
+                confirmBtn.textContent = confirmLabel;
+
+                footer.append(cancelBtn, confirmBtn);
+                card.append(body, footer);
+                overlay.append(card);
+                document.body.appendChild(overlay);
+
+                function cleanup(result) {
+                    document.removeEventListener('keydown', onKeydown);
+                    overlay.remove();
+                    resolve(result);
+                }
+
+                function submit() {
+                    if (inputEl) {
+                        const val = inputEl.value.trim();
+                        if (!val) {
+                            if (validationEl) {
+                                validationEl.textContent = 'Judul percakapan tidak boleh kosong.';
+                                validationEl.classList.remove('hidden');
+                            }
+                            inputEl.focus();
+                            return;
+                        }
+                        cleanup({ confirmed: true, value: val });
+                        return;
+                    }
+                    cleanup({ confirmed: true, value: null });
+                }
+
+                function onKeydown(e) {
+                    if (e.key === 'Escape') {
+                        e.preventDefault();
+                        cleanup({ confirmed: false, value: null });
+                    } else if (e.key === 'Enter' && inputEl && document.activeElement === inputEl) {
+                        e.preventDefault();
+                        submit();
+                    }
+                }
+
+                cancelBtn.addEventListener('click', () => cleanup({ confirmed: false, value: null }));
+                confirmBtn.addEventListener('click', submit);
+                overlay.addEventListener('click', (e) => {
+                    if (e.target === overlay) cleanup({ confirmed: false, value: null });
+                });
+                document.addEventListener('keydown', onKeydown);
+
+                requestAnimationFrame(() => {
+                    if (inputEl) {
+                        inputEl.focus();
+                        inputEl.select();
+                    } else {
+                        confirmBtn.focus();
+                    }
+                });
+            });
+        }
+
+        function showAssistantToast(message) {
+            const toastEl = document.createElement('div');
+            toastEl.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[99996] px-4 py-2.5 rounded-xl bg-[#274636] text-white text-xs sm:text-sm font-semibold shadow-xl border border-white/15';
+            toastEl.textContent = message;
+            document.body.appendChild(toastEl);
+            setTimeout(() => toastEl.remove(), 1800);
+        }
+
+        async function promptRenameConversation(id, currentTitle = '') {
+            const result = await openAssistantDialog({
+                title: 'Ubah Judul Percakapan',
+                confirmLabel: 'Simpan',
+                cancelLabel: 'Batal',
+                tone: 'primary',
+                input: true,
+                inputValue: currentTitle || '',
+                inputPlaceholder: 'Masukkan judul percakapan...',
+            });
+
+            if (!result.confirmed || !result.value) return;
+            await saveConversationTitle(id, result.value);
         }
 
         async function deleteConversationById(id, title = '') {
-            let confirmed = false;
-            if (window.Swal) {
-                const result = await Swal.fire({
-                    title: 'Hapus Percakapan?',
-                    text: title ? `Percakapan "${title}" akan dihapus permanen.` : 'Percakapan ini akan dihapus permanen.',
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonText: 'Ya, Hapus',
-                    cancelButtonText: 'Batal',
-                    confirmButtonColor: '#b91c1c',
-                });
-                confirmed = result.isConfirmed;
-            } else {
-                confirmed = window.confirm('Hapus percakapan ini dari riwayat?');
-            }
+            const result = await openAssistantDialog({
+                title: 'Hapus Percakapan?',
+                message: title ? `Percakapan "${title}" akan dihapus permanen.` : 'Percakapan ini akan dihapus permanen dari riwayat.',
+                confirmLabel: 'Ya, Hapus',
+                cancelLabel: 'Batal',
+                tone: 'danger',
+            });
 
-            if (!confirmed) return;
+            if (!result.confirmed) return;
 
             try {
                 await api(`${root.dataset.deleteUrl}/${encodeURIComponent(id)}`, { method: 'DELETE' });
@@ -637,15 +760,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     resetTranscript();
                 }
                 await loadHistory();
-                if (window.Swal) {
-                    Swal.fire({
-                        title: 'Berhasil!',
-                        text: 'Percakapan telah dihapus.',
-                        icon: 'success',
-                        timer: 1200,
-                        showConfirmButton: false,
-                    });
-                }
+                showAssistantToast('Percakapan telah dihapus.');
             } catch (error) {
                 showError(error.message || 'Riwayat tidak dapat dihapus.');
             }
@@ -910,37 +1025,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (clearAllHistoryButton) {
             clearAllHistoryButton.addEventListener('click', async () => {
-                let confirmed = false;
-                if (window.Swal) {
-                    const result = await Swal.fire({
-                        title: 'Hapus Semua Riwayat?',
-                        text: 'Semua riwayat percakapan Anda akan dihapus secara permanen.',
-                        icon: 'warning',
-                        showCancelButton: true,
-                        confirmButtonText: 'Ya, Hapus Semua',
-                        cancelButtonText: 'Batal',
-                        confirmButtonColor: '#b91c1c',
-                    });
-                    confirmed = result.isConfirmed;
-                } else {
-                    confirmed = window.confirm('Hapus semua riwayat percakapan Anda?');
-                }
+                const result = await openAssistantDialog({
+                    title: 'Hapus Semua Riwayat?',
+                    message: 'Semua riwayat percakapan Anda akan dihapus secara permanen.',
+                    confirmLabel: 'Ya, Hapus Semua',
+                    cancelLabel: 'Batal',
+                    tone: 'danger',
+                });
 
-                if (!confirmed) return;
+                if (!result.confirmed) return;
 
                 try {
                     await api(root.dataset.historyUrl, { method: 'DELETE' });
                     resetTranscript();
                     await loadHistory();
-                    if (window.Swal) {
-                        Swal.fire({
-                            title: 'Berhasil!',
-                            text: 'Semua riwayat percakapan telah dihapus.',
-                            icon: 'success',
-                            timer: 1200,
-                            showConfirmButton: false,
-                        });
-                    }
+                    showAssistantToast('Semua riwayat percakapan telah dihapus.');
                 } catch (error) {
                     showError(error.message || 'Riwayat tidak dapat dihapus.');
                 }

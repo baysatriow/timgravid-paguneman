@@ -62,8 +62,11 @@
         @endif
     >
         @if(!$isFullScreen)
-            <div class="lg:hidden flex justify-end px-4 pt-3">
-                <button type="button" data-history-close class="text-sm font-semibold text-[#274636]" aria-label="Tutup riwayat">Tutup</button>
+            <div class="lg:hidden flex items-center justify-between px-4 py-3 border-b border-[#e7e1d4] bg-white/80 shrink-0">
+                <span class="font-serif font-bold text-sm text-[#274636]">Riwayat Percakapan</span>
+                <button type="button" data-compact-action="true" data-history-close class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:text-[#274636] hover:bg-[#ece8dc] transition cursor-pointer" aria-label="Tutup riwayat">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
             </div>
         @endif
         @if($isFullScreen)
