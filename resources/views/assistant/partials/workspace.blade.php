@@ -239,11 +239,31 @@
         </div>
 
         <!-- FORM INPUT & SUGGESTED PROMPTS -->
-        <div class="{{ $isFullScreen ? 'px-3 sm:px-6 lg:px-8 pb-3 sm:pb-4 pt-2 border-t border-slate-200/70 bg-white/95 backdrop-blur-xs shrink-0 max-h-[70%] flex flex-col' : 'px-3 sm:px-6 pb-2.5 pt-2 border-t border-[#e7e1d4] bg-white shrink-0 max-h-[48%] sm:max-h-[55%] flex flex-col' }}">
+        <div
+            x-data="{ showPrompts: window.innerWidth >= 640 }"
+            @resize.window="if (window.innerWidth >= 640) showPrompts = true"
+            class="{{ $isFullScreen ? 'px-3 sm:px-6 lg:px-8 pb-3 sm:pb-4 pt-2 border-t border-slate-200/70 bg-white/95 backdrop-blur-xs shrink-0 max-h-[60%] sm:max-h-[70%] flex flex-col' : 'px-3 sm:px-6 pb-2.5 pt-2 border-t border-[#e7e1d4] bg-white shrink-0 max-h-[52%] sm:max-h-[55%] flex flex-col' }}"
+        >
             <div class="w-full min-h-0 flex flex-col">
-                <div data-prompts class="flex flex-wrap gap-1.5 sm:gap-2 mb-2 sm:mb-2.5 max-h-24 sm:max-h-none min-h-0 overflow-y-auto assistant-scroll">
+                @if(count($suggestedPrompts) > 0)
+                    <div data-prompts-toggle class="sm:hidden mb-2 flex items-center justify-between">
+                        <button
+                            type="button"
+                            data-compact-action="true"
+                            @click="showPrompts = !showPrompts"
+                            :aria-expanded="String(showPrompts)"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-[#274636] hover:bg-slate-100 transition cursor-pointer"
+                        >
+                            <svg class="w-3.5 h-3.5 text-[#a17d43] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                            <span>Contoh pertanyaan ({{ count($suggestedPrompts) }})</span>
+                            <svg class="w-3.5 h-3.5 text-slate-400 transition-transform" :class="showPrompts ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+                    </div>
+                @endif
+
+                <div data-prompts class="flex flex-wrap gap-1.5 sm:gap-2 mb-2 sm:mb-2.5 max-h-36 sm:max-h-none min-h-0 overflow-y-auto assistant-scroll" x-show="showPrompts" x-transition.opacity.duration.150ms>
                     @foreach($suggestedPrompts as $prompt)
-                        <button type="button" data-prompt="{{ $prompt }}" class="{{ $isFullScreen ? 'group max-w-full rounded-xl border border-slate-200/90 bg-slate-50/80 hover:bg-[#274636]/5 hover:border-[#274636]/30 px-3 py-1.5 text-xs text-slate-700 hover:text-[#274636] transition active:scale-[0.98] flex items-center gap-1.5 cursor-pointer' : 'max-w-full rounded-lg border border-[#d9d5ca] bg-[#fbfaf6] px-3 py-1.5 text-left text-xs text-[#425b46] hover:border-[#a17d43] hover:bg-[#f5f2e9] transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a17d43]' }}">
+                        <button type="button" data-prompt="{{ $prompt }}" @click="if (window.innerWidth < 640) showPrompts = false" class="{{ $isFullScreen ? 'group max-w-full rounded-xl border border-slate-200/90 bg-slate-50/80 hover:bg-[#274636]/5 hover:border-[#274636]/30 px-3 py-1.5 text-left text-xs text-slate-700 hover:text-[#274636] transition active:scale-[0.98] flex items-center gap-1.5 cursor-pointer' : 'max-w-full rounded-lg border border-[#d9d5ca] bg-[#fbfaf6] px-3 py-1.5 text-left text-xs text-[#425b46] hover:border-[#a17d43] hover:bg-[#f5f2e9] transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a17d43]' }}">
                             @if($isFullScreen)
                                 <svg class="w-3 h-3 text-[#a17d43] group-hover:text-[#274636] shrink-0 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
                             @endif
@@ -252,10 +272,10 @@
                     @endforeach
                 </div>
 
-                <form data-chat-form data-no-global-loading class="{{ $isFullScreen ? 'rounded-2xl border border-slate-300/90 bg-white focus-within:border-[#274636] focus-within:ring-2 focus-within:ring-[#274636]/15 shadow-xs transition overflow-hidden' : 'rounded-xl border border-[#c9c8bc] bg-white focus-within:border-[#274636] focus-within:ring-2 focus-within:ring-[#274636]/15 overflow-hidden' }}">
+                <form data-chat-form data-no-global-loading class="{{ $isFullScreen ? 'rounded-2xl border border-slate-300/90 bg-white focus-within:border-[#274636] focus-within:ring-2 focus-within:ring-[#274636]/15 shadow-xs transition overflow-hidden shrink-0' : 'rounded-xl border border-[#c9c8bc] bg-white focus-within:border-[#274636] focus-within:ring-2 focus-within:ring-[#274636]/15 overflow-hidden shrink-0' }}">
                     <label for="assistant-message" class="sr-only">Tulis pertanyaan</label>
-                    <textarea id="assistant-message" data-message-input rows="2" maxlength="2000" placeholder="{{ $isFullScreen ? 'Tulis pertanyaan Anda seputar sejarah atau operasional...' : 'Tulis pertanyaan seputar sejarah atau makam...' }}" class="{{ $isFullScreen ? 'block w-full resize-none min-h-[46px] max-h-32 border-0 bg-transparent px-3.5 sm:px-4 pt-2.5 sm:pt-3 pb-1 text-base sm:text-sm leading-relaxed text-slate-800 placeholder:text-slate-400 focus:ring-0 focus:outline-none' : 'block w-full resize-none min-h-[44px] sm:min-h-[60px] max-h-28 border-0 bg-transparent px-3.5 sm:px-4 pt-2.5 pb-1 text-base sm:text-sm leading-relaxed text-[#252a25] placeholder:text-[#888b80] focus:ring-0 focus:outline-none' }}" {{ $assistantEnabled ? '' : 'disabled' }}></textarea>
-                    <div class="flex items-center justify-between gap-3 px-3.5 pb-2.5 pt-1">
+                    <textarea id="assistant-message" data-message-input rows="2" maxlength="2000" placeholder="{{ $isFullScreen ? 'Tulis pertanyaan seputar sejarah atau operasional...' : 'Tulis pertanyaan seputar sejarah atau makam...' }}" class="{{ $isFullScreen ? 'block w-full resize-none min-h-[42px] sm:min-h-[48px] max-h-28 border-0 bg-transparent px-3.5 sm:px-4 pt-2.5 pb-1 text-base sm:text-sm leading-relaxed text-slate-800 placeholder:text-slate-400 focus:ring-0 focus:outline-none' : 'block w-full resize-none min-h-[42px] sm:min-h-[60px] max-h-28 border-0 bg-transparent px-3.5 sm:px-4 pt-2.5 pb-1 text-base sm:text-sm leading-relaxed text-[#252a25] placeholder:text-[#888b80] focus:ring-0 focus:outline-none' }}" {{ $assistantEnabled ? '' : 'disabled' }}></textarea>
+                    <div class="flex items-center justify-between gap-3 px-3.5 pb-2 pt-1">
                         <p class="text-[11px] text-slate-400 hidden sm:block">Tekan <kbd class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px] border border-slate-200">Enter</kbd> kirim &middot; <kbd class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px] border border-slate-200">Shift+Enter</kbd> baris baru</p>
                         <div class="flex items-center gap-2.5 ml-auto">
                             <span data-character-count class="text-[11px] font-mono text-slate-400">0/2000</span>
@@ -269,7 +289,7 @@
                 <p data-error role="alert" class="hidden mt-2 text-xs text-rose-600 font-semibold"></p>
 
                 @if($isFullScreen)
-                    <p class="text-xs text-center text-slate-400 mt-2">
+                    <p class="hidden sm:block text-xs text-center text-slate-400 mt-2">
                         Pertanyaan operasional bersifat baca-saja. Jangan masukkan data pribadi (NIK, kontak, alamat, atau rincian pembayaran).
                     </p>
                 @endif

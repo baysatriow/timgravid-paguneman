@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const characterCount = root.querySelector('[data-character-count]');
         const newChatButton = root.querySelector('[data-new-chat]');
         const promptsBox = root.querySelector('[data-prompts]');
+        const promptsToggle = root.querySelector('[data-prompts-toggle]');
         const chatTitleEl = root.querySelector('[data-chat-title]');
         const chatTitleDisplay = root.querySelector('[data-chat-title-display]');
         const editChatTitleBtn = root.querySelector('[data-edit-chat-title]');
@@ -115,8 +116,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         function setPromptsVisible(visible) {
-            if (!promptsBox) return;
-            promptsBox.classList.toggle('hidden', !visible);
+            if (promptsBox) {
+                promptsBox.classList.toggle('hidden', !visible);
+            }
+            if (promptsToggle) {
+                promptsToggle.classList.toggle('hidden', !visible);
+            }
         }
 
         function resizeInput() {

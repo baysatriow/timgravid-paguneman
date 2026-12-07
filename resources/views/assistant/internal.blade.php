@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Asisten AI')
-@section('main_class', 'p-0 overflow-hidden flex flex-col')
+@section('main_class', 'p-0 overflow-hidden flex flex-col h-[calc(100dvh-4rem)] sm:h-[calc(100dvh-5rem)] lg:h-auto')
 
 @section('header_left')
     <div class="flex items-center gap-3 min-w-0">
