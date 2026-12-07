@@ -702,13 +702,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const token = viewToken;
             clearError();
             setSendingState(true);
+            const promptsWereVisible = promptsBox && !promptsBox.classList.contains('hidden');
             setPromptsVisible(false);
             setStatus('Sedang mencari sumber', 'busy');
-            renderMessage('user', message);
+            const userMessage = renderMessage('user', message);
             const pending = renderMessage('assistant', '', [], { pending: true });
-            input.value = '';
-            input.style.height = 'auto';
-            characterCount.textContent = '0/2000';
 
             try {
                 const reply = await api(root.dataset.chatUrl, {
@@ -722,14 +720,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 pending.remove();
                 conversationId = reply.conversation_id;
                 renderMessage('assistant', reply.answer, reply.sources ?? []);
+                if (input.value === value) {
+                    input.value = '';
+                    input.style.height = 'auto';
+                    characterCount.textContent = '0/2000';
+                }
                 setStatus('Sumber telah diperiksa', 'ready');
                 await loadHistory();
                 clearButton.classList.remove('hidden');
             } catch (error) {
                 if (token !== viewToken) return;
                 pending.remove();
+                userMessage.remove();
+                setPromptsVisible(promptsWereVisible);
                 const messageText = error.message || 'Asisten belum dapat menjawab saat ini.';
-                renderMessage('assistant', messageText);
                 showError(messageText);
                 setStatus('Layanan belum terhubung', 'offline');
             } finally {
