@@ -149,6 +149,40 @@ class AssistantScopeGuardTest extends TestCase
         }
     }
 
+    public function test_grouped_citations_are_filtered_and_renumbered_in_order_of_appearance(): void
+    {
+        config(['assistant.enabled' => true]);
+        $first = $this->article('Gapura pertama', 'Gapura pertama.');
+        $second = $this->article('Gapura kedua', 'Gapura kedua.');
+        $third = $this->article('Gapura ketiga', 'Gapura ketiga.');
+        $search = $this->createMock(KnowledgeSearch::class);
+        $search->method('search')->willReturn([
+            $this->passage($first), $this->passage($second), $this->passage($third),
+        ]);
+        $openAi = $this->createMock(OpenAiClient::class);
+        $openAi->method('chat')->willReturn('Gapura [3, 2, 9] dan [2].');
+
+        $reply = $this->service($search, $openAi)->reply('Apa itu gapura?', 'public', null);
+
+        $this->assertSame('Gapura [1, 2] dan [2].', $reply['answer']);
+        $this->assertSame([(string) $third->id, (string) $second->id], array_column($reply['sources'], 'source_id'));
+    }
+
+    public function test_uncited_not_found_answer_has_no_sources_or_fallback_citations(): void
+    {
+        config(['assistant.enabled' => true]);
+        $article = $this->article('Sejarah yayasan', 'Sejarah yayasan.');
+        $search = $this->createMock(KnowledgeSearch::class);
+        $search->method('search')->willReturn([$this->passage($article)]);
+        $openAi = $this->createMock(OpenAiClient::class);
+        $openAi->method('chat')->willReturn('Informasi jam buka belum tersedia di arsip saat ini.');
+
+        $reply = $this->service($search, $openAi)->reply('Jam berapa yayasan buka?', 'public', null);
+
+        $this->assertSame('Informasi jam buka belum tersedia di arsip saat ini.', $reply['answer']);
+        $this->assertSame([], $reply['sources']);
+    }
+
     private function service(KnowledgeSearch $search, OpenAiClient $openAi): ChatService
     {
         $redactor = new SensitiveDataRedactor();

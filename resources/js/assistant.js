@@ -132,13 +132,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const list = document.createElement('ul');
             list.className = 'space-y-1.5';
-            sources.forEach((source) => {
+            sources.forEach((source, index) => {
                 if (!source || typeof source.title !== 'string') return;
                 const item = document.createElement('li');
                 item.className = 'rounded-lg bg-slate-50/90 border border-slate-200/70 px-3 py-2 text-xs leading-relaxed text-slate-600';
                 const link = document.createElement('a');
                 link.className = 'font-semibold text-[#274636] hover:underline decoration-[#b48f58] underline-offset-2';
-                link.textContent = source.title;
+                link.textContent = `[${index + 1}] ${source.title}`;
                 try {
                     const url = new URL(source.url, window.location.origin);
                     if (url.origin === window.location.origin) {
