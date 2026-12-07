@@ -126,16 +126,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function setStatus(label, tone = 'ready') {
             if (!status || !statusDot) return;
-            if (status.lastChild) {
+            const fullLabelEl = status.querySelector('[data-status-label]');
+            const shortLabelEl = status.querySelector('[data-status-label-short]');
+            const shortMap = {
+                ready: 'Siap',
+                busy: 'Mencari...',
+                offline: 'Nonaktif',
+            };
+            if (fullLabelEl) {
+                fullLabelEl.textContent = label;
+            } else if (status.lastChild) {
                 status.lastChild.textContent = ` ${label}`;
             }
+            if (shortLabelEl) {
+                shortLabelEl.textContent = shortMap[tone] || 'Siap';
+            }
             const colors = {
-                ready: ['text-[#486b52]', 'bg-[#73936b]'],
-                offline: ['text-[#8d3d35]', 'bg-[#b9685d]'],
-                busy: ['text-[#8b6b31]', 'bg-[#c49a4d]'],
+                ready: ['bg-emerald-50 border-emerald-200/80 text-[#274636]', 'bg-[#4c8b5e]'],
+                offline: ['bg-rose-50 border-rose-200/80 text-[#8d3d35]', 'bg-[#b9685d]'],
+                busy: ['bg-amber-50 border-amber-200/80 text-[#8b6b31]', 'bg-[#c49a4d] animate-pulse'],
             };
-            status.className = `inline-flex items-center gap-2 text-xs font-semibold ${colors[tone][0]}`;
-            statusDot.className = `w-2 h-2 rounded-full ${colors[tone][1]}`;
+            status.className = `shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold whitespace-nowrap ${colors[tone][0]}`;
+            statusDot.className = `w-2 h-2 shrink-0 rounded-full ${colors[tone][1]}`;
         }
 
         function setSendingState(isSending) {

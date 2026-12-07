@@ -3,18 +3,18 @@
 @section('title', 'Asisten AI')
 
 @section('content')
-    <div data-public-assistant-page class="h-[100dvh] min-h-[430px] flex flex-col">
-        <section id="hero-section" class="relative shrink-0 overflow-hidden bg-[#274636] pt-24 md:pt-28 pb-3 text-white">
+    <div data-public-assistant-page class="h-[100dvh] min-h-[480px] flex flex-col">
+        <section id="hero-section" class="relative shrink-0 overflow-hidden bg-[#274636] pt-20 sm:pt-24 md:pt-28 pb-2.5 sm:pb-3 text-white">
             <div class="absolute inset-0 opacity-[0.08]" aria-hidden="true" style="background-image: repeating-linear-gradient(135deg, transparent, transparent 26px, #f3e8c9 27px, transparent 28px);"></div>
-            <div class="relative max-w-7xl mx-auto px-6 sm:px-8">
+            <div class="relative max-w-7xl mx-auto px-4 sm:px-8">
                 <div class="max-w-3xl">
-                    <h1 class="font-serif text-xl md:text-2xl leading-tight text-[#fbf6e9]">Ruang bertanya TIMGRAVID</h1>
+                    <h1 class="font-serif text-lg sm:text-xl md:text-2xl leading-tight text-[#fbf6e9]">Ruang bertanya TIMGRAVID</h1>
                     <p class="hidden md:block mt-1 text-sm text-[#e1e7dc]">Tanyakan sejarah Timbanganten, catatan makam, dan tautan keluarga terverifikasi yang telah disetujui yayasan untuk dibagikan.</p>
                 </div>
             </div>
         </section>
 
-        <section class="relative flex-1 min-h-0 pb-2 px-4 sm:px-6">
+        <section class="relative flex-1 min-h-0 py-2 sm:py-3 px-2 sm:px-6">
             <div class="max-w-7xl mx-auto h-full flex flex-col">
                 @include('assistant.partials.workspace', [
                     'assistantEnabled' => $assistantEnabled,
