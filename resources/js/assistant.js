@@ -142,7 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
             sources.forEach((source, index) => {
                 if (!source || typeof source.title !== 'string') return;
                 const item = document.createElement('li');
-                item.className = 'rounded-lg bg-slate-50/90 border border-slate-200/70 px-3 py-2 text-xs leading-relaxed text-slate-600';
+                item.className = 'min-w-0 [overflow-wrap:anywhere] rounded-lg bg-slate-50/90 border border-slate-200/70 px-3 py-2 text-xs leading-relaxed text-slate-600';
                 const link = document.createElement('a');
                 link.className = 'font-semibold text-[#274636] hover:underline decoration-[#b48f58] underline-offset-2';
                 link.textContent = `[${index + 1}] ${source.title}`;
@@ -226,7 +226,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function renderFormattedAssistantBody(rawText) {
             const container = document.createElement('div');
-            container.className = 'space-y-2 text-sm leading-relaxed text-slate-700 break-words';
+            container.className = 'space-y-2 text-sm leading-relaxed text-slate-700 [overflow-wrap:anywhere]';
 
             const cleaned = normalizeAssistantText(rawText);
             if (!cleaned) {
@@ -368,7 +368,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const body = document.createElement('div');
             body.className = role === 'user'
-                ? 'bg-[#f3f1eb] px-4 py-3 text-sm leading-relaxed text-[#343a32] whitespace-pre-wrap'
+                ? 'min-w-0 bg-[#f3f1eb] px-4 py-3 text-sm leading-relaxed text-[#343a32] whitespace-pre-wrap'
                 : 'min-w-0 flex-1';
 
             if (role === 'assistant') {
@@ -387,7 +387,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 body.append(renderFormattedAssistantBody(content));
             } else {
                 const paragraph = document.createElement('p');
-                paragraph.className = 'text-sm leading-relaxed text-slate-700 whitespace-pre-wrap break-words';
+                paragraph.className = 'text-sm leading-relaxed text-slate-700 whitespace-pre-wrap [overflow-wrap:anywhere]';
                 paragraph.textContent = typeof content === 'string' ? content : '';
                 body.append(paragraph);
             }
