@@ -153,14 +153,14 @@
 
                     <!-- Popover Panduan Privasi -->
                     <div class="relative">
-                        <button type="button" @click="openNotice = !openNotice" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200/80 transition cursor-pointer">
+                        <button type="button" @click="openNotice = !openNotice" aria-label="Panduan dan privasi" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200/80 transition cursor-pointer">
                             <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                             <span class="hidden sm:inline">Panduan & Privasi</span>
                         </button>
                         <div x-show="openNotice" @click.away="openNotice = false" x-transition.opacity.duration.150ms x-cloak class="absolute right-0 top-full mt-2 w-72 sm:w-96 p-4 rounded-2xl bg-white border border-slate-200 shadow-xl z-50 text-xs text-slate-600 leading-relaxed">
                             <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
                                 <span class="font-bold text-slate-800">Kebijakan Privasi Asisten</span>
-                                <button type="button" @click="openNotice = false" class="text-slate-400 hover:text-slate-600 font-bold text-sm leading-none cursor-pointer">&times;</button>
+                                <button type="button" @click="openNotice = false" aria-label="Tutup panduan privasi" class="text-slate-400 hover:text-slate-600 font-bold text-sm leading-none cursor-pointer">&times;</button>
                             </div>
                             <p>{{ $privacyNotice }}</p>
                         </div>
@@ -227,15 +227,15 @@
         </div>
 
         <!-- FORM INPUT & SUGGESTED PROMPTS -->
-        <div class="{{ $isFullScreen ? 'px-3 sm:px-6 lg:px-8 pb-3 sm:pb-4 pt-2 border-t border-slate-200/70 bg-white/95 backdrop-blur-xs shrink-0' : 'px-4 sm:px-8 pb-2 pt-2 border-t border-[#e7e1d4] shrink-0' }}">
-            <div class="w-full">
-                <div data-prompts class="{{ $isFullScreen ? 'flex flex-nowrap overflow-x-auto pb-1.5 sm:pb-0 sm:flex-wrap sm:overflow-visible gap-1.5 sm:gap-2 mb-2.5 sm:mb-3 assistant-scroll' : 'flex flex-nowrap overflow-x-auto pb-1.5 gap-1.5 sm:gap-2 mb-2 assistant-scroll' }}">
+        <div class="{{ $isFullScreen ? 'px-3 sm:px-6 lg:px-8 pb-3 sm:pb-4 pt-2 border-t border-slate-200/70 bg-white/95 backdrop-blur-xs shrink-0 max-h-[70%] flex flex-col' : 'px-4 sm:px-8 pb-2 pt-2 border-t border-[#e7e1d4] shrink-0 max-h-[55%] flex flex-col' }}">
+            <div class="w-full min-h-0 flex flex-col">
+                <div data-prompts class="flex flex-wrap gap-1.5 sm:gap-2 mb-2.5 sm:mb-3 min-h-0 overflow-y-auto assistant-scroll">
                     @foreach($suggestedPrompts as $prompt)
-                        <button type="button" data-prompt="{{ $prompt }}" class="{{ $isFullScreen ? 'group shrink-0 sm:shrink rounded-xl border border-slate-200/90 bg-slate-50/80 hover:bg-[#274636]/5 hover:border-[#274636]/30 px-3 py-1.5 text-xs text-slate-700 hover:text-[#274636] transition active:scale-[0.98] flex items-center gap-1.5 cursor-pointer' : 'shrink-0 sm:shrink rounded-lg border border-[#d9d5ca] bg-[#fbfaf6] px-3 py-2 text-xs text-[#425b46] hover:border-[#a17d43] hover:bg-[#f5f2e9] transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a17d43]' }}">
+                        <button type="button" data-prompt="{{ $prompt }}" class="{{ $isFullScreen ? 'group max-w-full rounded-xl border border-slate-200/90 bg-slate-50/80 hover:bg-[#274636]/5 hover:border-[#274636]/30 px-3 py-1.5 text-xs text-slate-700 hover:text-[#274636] transition active:scale-[0.98] flex items-center gap-1.5 cursor-pointer' : 'max-w-full rounded-lg border border-[#d9d5ca] bg-[#fbfaf6] px-3 py-2 text-xs text-[#425b46] hover:border-[#a17d43] hover:bg-[#f5f2e9] transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a17d43]' }}">
                             @if($isFullScreen)
                                 <svg class="w-3 h-3 text-[#a17d43] group-hover:text-[#274636] shrink-0 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
                             @endif
-                            <span class="whitespace-nowrap sm:whitespace-normal">{{ $prompt }}</span>
+                            <span class="break-words">{{ $prompt }}</span>
                         </button>
                     @endforeach
                 </div>
@@ -257,7 +257,7 @@
                 <p data-error role="alert" class="hidden mt-2 text-xs text-rose-600 font-semibold"></p>
 
                 @if($isFullScreen)
-                    <p class="text-[10px] sm:text-[11px] text-center text-slate-400 mt-2 truncate">
+                    <p class="text-xs text-center text-slate-400 mt-2">
                         Pertanyaan operasional bersifat baca-saja. Jangan masukkan data pribadi (NIK, kontak, alamat, atau rincian pembayaran).
                     </p>
                 @endif
@@ -267,6 +267,15 @@
 </div>
 
 <style>
+    [data-assistant-chat] button,
+    [data-assistant-chat] input {
+        min-width: 44px;
+        min-height: 44px;
+    }
+    [data-assistant-chat] :is(.text-xs, [class~="text-[10px]"], [class~="text-[11px]"], [class~="text-[12px]"]) {
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+    }
     /* Subtle unobtrusive scrollbar for assistant sidebar & transcript */
     .assistant-scroll {
         scrollbar-width: thin;
@@ -313,7 +322,7 @@
             background-color: #e2e8f0 !important;
             color: #334155 !important;
             font-weight: 700 !important;
-            font-size: 11px !important;
+            font-size: 12px !important;
         }
         [data-assistant-chat] [data-transcript] article[data-role="user"] > div > div {
             border-radius: 1.15rem !important;

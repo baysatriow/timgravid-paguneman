@@ -31,5 +31,5 @@
             </div>
         </section>
     </div>
-    <p class="max-w-7xl mx-auto px-4 sm:px-6 py-3 text-xs leading-relaxed text-[#686b5e]">Jawaban AI dapat keliru. Gunakan tautan sumber untuk memeriksa informasi dan hubungi yayasan untuk konfirmasi resmi.</p>
+    <p class="max-w-7xl mx-auto px-4 sm:px-6 py-3 text-sm leading-relaxed text-[#686b5e]">Jawaban AI dapat keliru. Gunakan tautan sumber untuk memeriksa informasi dan hubungi yayasan untuk konfirmasi resmi.</p>
 @endsection
