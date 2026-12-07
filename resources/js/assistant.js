@@ -19,6 +19,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const newChatButton = root.querySelector('[data-new-chat]');
         const promptsBox = root.querySelector('[data-prompts]');
         const promptsToggle = root.querySelector('[data-prompts-toggle]');
+        const promptsToggleBtn = root.querySelector('[data-prompts-toggle-btn]');
+        const promptsChevron = root.querySelector('[data-prompts-chevron]');
+        let promptsAllowed = true;
+        let mobilePromptsOpen = false;
         const chatTitleEl = root.querySelector('[data-chat-title]');
         const chatTitleDisplay = root.querySelector('[data-chat-title-display]');
         const editChatTitleBtn = root.querySelector('[data-edit-chat-title]');
@@ -115,14 +119,36 @@ document.addEventListener('DOMContentLoaded', () => {
             chatTitleDisplay.classList.remove('hidden');
         }
 
-        function setPromptsVisible(visible) {
-            if (promptsBox) {
-                promptsBox.classList.toggle('hidden', !visible);
-            }
+        function syncPromptsDisplay() {
+            const isDesktop = window.innerWidth >= 640;
             if (promptsToggle) {
-                promptsToggle.classList.toggle('hidden', !visible);
+                promptsToggle.classList.toggle('hidden', !promptsAllowed);
+            }
+            if (promptsBox) {
+                const show = promptsAllowed && (isDesktop || mobilePromptsOpen);
+                promptsBox.classList.toggle('hidden', !show);
+            }
+            if (promptsToggleBtn) {
+                promptsToggleBtn.setAttribute('aria-expanded', String(mobilePromptsOpen));
+            }
+            if (promptsChevron) {
+                promptsChevron.classList.toggle('rotate-180', mobilePromptsOpen);
             }
         }
+
+        function setPromptsVisible(visible) {
+            promptsAllowed = visible;
+            if (!visible) mobilePromptsOpen = false;
+            syncPromptsDisplay();
+        }
+
+        promptsToggleBtn?.addEventListener('click', () => {
+            mobilePromptsOpen = !mobilePromptsOpen;
+            syncPromptsDisplay();
+        });
+
+        window.addEventListener('resize', syncPromptsDisplay);
+        syncPromptsDisplay();
 
         function resizeInput() {
             input.style.height = 'auto';
@@ -833,6 +859,8 @@ document.addEventListener('DOMContentLoaded', () => {
             button.addEventListener('click', () => {
                 input.value = button.dataset.prompt || '';
                 characterCount.textContent = `${input.value.length}/2000`;
+                mobilePromptsOpen = false;
+                syncPromptsDisplay();
                 resizeInput();
                 input.focus();
             });
