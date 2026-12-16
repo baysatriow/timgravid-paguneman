@@ -143,7 +143,7 @@ class AssistantController extends Controller
     ): JsonResponse {
         if (! config('assistant.enabled')) {
             return $this->privateJson([
-                'message' => 'Asisten AI belum diaktifkan.',
+                'message' => 'Paguneman belum diaktifkan.',
                 'code' => 'assistant_unavailable',
             ], 503);
         }

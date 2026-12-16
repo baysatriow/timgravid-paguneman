@@ -39,7 +39,7 @@ class ChatService
         ?string $sessionHash = null,
     ): array {
         if (! config('assistant.enabled')) {
-            throw new AssistantServiceUnavailable('Asisten AI belum diaktifkan.');
+            throw new AssistantServiceUnavailable('Paguneman belum diaktifkan.');
         }
 
         if ($this->scopeGuard->isClearlyOutOfScope($message)) {
@@ -90,7 +90,7 @@ class ChatService
 
             if (in_array($intent, ['block_status', 'orders', 'customers', 'renewals'], true)) {
                 return $this->result(
-                    'Data operasional hanya dapat diperiksa melalui Asisten AI internal oleh staf yang berwenang.',
+                    'Data operasional hanya dapat diperiksa melalui Paguneman internal oleh staf yang berwenang.',
                     [],
                 );
             }
@@ -283,7 +283,7 @@ class ChatService
             'orders' => ['Data Pesanan', 'orders.index'],
             'customers' => ['Data Penanggung Jawab', 'customers.index'],
             'renewals' => ['Perpanjangan Makam', 'grave-renewals.index'],
-            default => ['Asisten AI', 'assistant.internal'],
+            default => ['Paguneman', 'assistant.internal'],
         };
 
         return [
@@ -557,7 +557,7 @@ class ChatService
         }
 
         $history = $this->conversationHistory($conversationId, $audience, $user, $sessionHash);
-        $system = "Anda adalah Asisten AI TIMGRAVID yang ramah, sopan, dan sabar. Pengguna utama kita adalah masyarakat umum, orang tua, dan staf non-IT, jadi gunakan bahasa yang hangat, sederhana, jelas, dan mudah dipahami tanpa istilah teknis/IT. "
+        $system = "Anda adalah Paguneman, asisten AI TIMGRAVID yang ramah, sopan, dan sabar. Pengguna utama kita adalah masyarakat umum, orang tua, dan staf non-IT, jadi gunakan bahasa yang hangat, sederhana, jelas, dan mudah dipahami tanpa istilah teknis/IT. "
             . "Jawab pertanyaan berbahasa Inggris dalam bahasa Inggris dan pertanyaan berbahasa Indonesia dalam bahasa Indonesia. Untuk bahasa lain, termasuk bahasa Sunda, jawab dalam bahasa Indonesia yang mudah dipahami. Jawab langsung tanpa meminta maaf karena bahasa yang digunakan; terjemahkan fakta dari sumber bila diperlukan untuk menjawab. "
             . "Susun jawaban secara rapi dan cukup detail agar mudah dibaca: gunakan paragraf pendek, poin-poin daftar (-), dan cetak tebal (**...**) untuk informasi penting. "
             . "Tampilkan hanya jawaban akhir; jangan tampilkan proses berpikir atau catatan internal. "

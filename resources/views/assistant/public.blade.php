@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Asisten AI')
+@section('title', 'Paguneman')
 
 @section('content')
     <div data-public-assistant-page class="h-[100dvh] min-h-[480px] flex flex-col">
@@ -8,7 +8,7 @@
             <div class="absolute inset-0 opacity-[0.08]" aria-hidden="true" style="background-image: repeating-linear-gradient(135deg, transparent, transparent 26px, #f3e8c9 27px, transparent 28px);"></div>
             <div class="relative max-w-7xl mx-auto px-4 sm:px-8">
                 <div class="max-w-3xl">
-                    <h1 class="font-serif text-lg sm:text-xl md:text-2xl leading-tight text-[#fbf6e9]">Ruang bertanya TIMGRAVID</h1>
+                    <h1 class="font-serif text-lg sm:text-xl md:text-2xl leading-tight text-[#fbf6e9]">Paguneman by TIMGRAVID</h1>
                     <p class="hidden md:block mt-1 text-sm text-[#e1e7dc]">Tanyakan sejarah Timbanganten, catatan makam, dan tautan keluarga terverifikasi yang telah disetujui yayasan untuk dibagikan.</p>
                 </div>
             </div>

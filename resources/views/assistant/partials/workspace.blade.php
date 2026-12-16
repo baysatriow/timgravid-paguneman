@@ -115,7 +115,7 @@
     </aside>
 
     <!-- SECTION CHAT UTAMA -->
-    <section class="flex-1 min-w-0 min-h-0 flex flex-col {{ $isFullScreen ? 'h-full bg-[#fcfcfd] overflow-hidden' : '' }}" aria-label="Percakapan dengan Asisten AI">
+    <section class="flex-1 min-w-0 min-h-0 flex flex-col {{ $isFullScreen ? 'h-full bg-[#fcfcfd] overflow-hidden' : '' }}" aria-label="Percakapan dengan Paguneman">
 
         @if($isFullScreen)
             <!-- HEADER CHAT AKTIF (JUDUL PERCAKAPAN + INLINE EDIT) -->
@@ -219,7 +219,7 @@
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-2 mb-1.5">
                                         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                                        <p class="text-xs font-bold text-[#274636] tracking-wide">Asisten TIMGRAVID</p>
+                                        <p class="text-xs font-bold text-[#274636] tracking-wide">Paguneman</p>
                                     </div>
                                     <p class="text-sm leading-relaxed text-slate-700">{{ $welcomeMessage }}</p>
                                 </div>
@@ -231,7 +231,7 @@
                             <div class="bg-[#faf9f5] border border-[#e7e1d4] rounded-2xl rounded-tl-xs p-4 text-sm leading-relaxed text-slate-700">
                                 <p class="text-xs font-bold text-[#274636] mb-1 flex items-center gap-1.5">
                                     <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                                    Asisten TIMGRAVID
+                                    Paguneman
                                 </p>
                                 <p class="text-sm leading-relaxed text-slate-700">{{ $welcomeMessage }}</p>
                             </div>

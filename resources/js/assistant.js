@@ -463,7 +463,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (role === 'assistant') {
                 const label = document.createElement('p');
                 label.className = 'text-xs font-bold text-[#274636] mb-1.5';
-                label.textContent = 'Asisten TIMGRAVID';
+                label.textContent = 'Paguneman';
                 body.append(label);
             }
 

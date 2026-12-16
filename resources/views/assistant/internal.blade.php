@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Asisten AI')
+@section('title', 'Paguneman')
 @section('main_class', '!flex-none h-[calc(100dvh-4rem)] sm:h-[calc(100dvh-5rem)] lg:!flex-1 lg:h-auto p-0 overflow-hidden flex flex-col')
 
 @section('header_left')
@@ -10,7 +10,7 @@
         </div>
         <div class="min-w-0">
             <div class="flex items-center gap-2">
-                <h1 class="font-serif font-bold text-base text-slate-800 leading-none truncate">Asisten AI</h1>
+                <h1 class="font-serif font-bold text-base text-slate-800 leading-none truncate">Paguneman</h1>
                 <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-sm font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80 shrink-0 capitalize">
                     Ruang kerja {{ str_replace('_', ' ', Auth::user()->role) }}
                 </span>
@@ -89,7 +89,7 @@
             'isFullScreen' => true,
             'assistantEnabled' => $assistantEnabled,
             'audienceLabel' => 'Ruang kerja ' . str_replace('_', ' ', Auth::user()->role),
-            'conversationTitle' => 'Asisten AI',
+            'conversationTitle' => 'Paguneman',
             'privacyNotice' => $chatTemplate['privacyNotice'],
             'welcomeMessage' => $assistantEnabled
                 ? $chatTemplate['welcomeMessage']
