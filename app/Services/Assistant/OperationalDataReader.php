@@ -39,7 +39,7 @@ class OperationalDataReader
 
         $locations = Location::query()->orderBy('name')->get(['code', 'name']);
         $requestedLocation = $locations->first(function (Location $location) use ($message): bool {
-            return mb_stripos($message, $location->name) !== false;
+            return mb_stripos(str_replace(' ', '', $message), str_replace(' ', '', $location->name)) !== false;
         });
 
         $counts = GraveBlock::query()
