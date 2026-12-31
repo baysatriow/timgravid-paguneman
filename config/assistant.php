@@ -28,6 +28,13 @@ return [
         'max_output_tokens' => (int) env('ASSISTANT_COMPATIBLE_MAX_OUTPUT_TOKENS', 500),
         'temperature' => (float) env('ASSISTANT_COMPATIBLE_TEMPERATURE', 0.3),
     ],
+    // Used only when the selected provider fails. Leave GROQ_API_KEY empty to disable.
+    'groq' => [
+        'api_key' => env('GROQ_API_KEY'),
+        'models' => explode(',', (string) env('ASSISTANT_GROQ_MODELS', 'openai/gpt-oss-120b,qwen/qwen3.8-27b')),
+        'timeout' => (int) env('ASSISTANT_GROQ_TIMEOUT', 20),
+        'max_output_tokens' => (int) env('ASSISTANT_GROQ_MAX_OUTPUT_TOKENS', 2000),
+    ],
     'search' => [
         'result_limit' => (int) env('ASSISTANT_SEARCH_RESULT_LIMIT', 5),
     ],

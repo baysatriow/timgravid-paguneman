@@ -17,7 +17,7 @@ class AssistantScopeGuard
         'untuk', 'dengan', 'tentang', 'ceritakan', 'jelaskan', 'ringkas', 'ringkasan', 'rangkum', 'sumber',
         'artikel', 'sejarah', 'makam', 'kuburan', 'pemakaman', 'almarhum', 'almarhumah', 'jenazah', 'tokoh',
         'tradisi', 'budaya', 'arsip', 'lokasi', 'keluarga', 'kerabat', 'hubungan', 'silsilah', 'tersedia', 'daftar',
-        'saja', 'tolong', 'mohon',
+        'saja', 'tolong', 'mohon', 'cara', 'mengapa', 'kenapa', 'berapa', 'does', 'were',
         'siapa', 'carikan', 'please', 'show', 'find', 'tell', 'what', 'when', 'where', 'who', 'how', 'about',
         'from', 'with', 'this', 'that', 'history', 'article', 'grave', 'cemetery',
     ];
@@ -80,7 +80,7 @@ class AssistantScopeGuard
 
     private function isFactualEntityLookup(string $message): bool
     {
-        return preg_match('/^\s*(?:siapa|siapakah|apa|apakah|kapan|dimana|di\s+mana|tanggal|tahun|ceritakan|jelaskan|riwayat|profil|biografi|informasi|carikan|cari|who|what|when|where|find|tell)\b/iu', $message) === 1;
+        return preg_match('/\b(?:siapa|siapakah|apa|apakah|kapan|dimana|di\s+mana|bagaimana|mengapa|kenapa|berapa|tanggal|tahun|ceritakan|jelaskan|riwayat|profil|biografi|informasi|carikan|cari|who|what|when|where|how|why|find|tell)\b/iu', $message) === 1;
     }
 
     private function queryEntityTerms(string $message): array

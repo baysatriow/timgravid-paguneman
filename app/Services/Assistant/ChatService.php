@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\GraveBlockStackingPolicy;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class ChatService
@@ -506,12 +507,16 @@ class ChatService
         ?string $conversationId,
         ?string $sessionHash,
     ): array {
+        ['messages' => $history, 'topic' => $topic] = $this->conversationHistory($conversationId, $audience, $user, $sessionHash);
+        $searchQuery = $topic !== '' && $this->refersToPreviousTurn($message)
+            ? $message . ' ' . $topic
+            : $message;
         $passages = $this->isArticleOverviewQuery($message)
             ? $this->publishedArticlePassages()
-            : $this->searchKnowledgePassages($message);
+            : $this->searchKnowledgePassages($searchQuery);
         $passages = $this->currentPassages($passages);
 
-        if (! $this->scopeGuard->isWithinScope($message, $passages)) {
+        if (! $this->scopeGuard->isWithinScope($searchQuery, $passages)) {
             return $this->result($this->outOfScopeMessage($audience), []);
         }
 
@@ -556,7 +561,6 @@ class ChatService
             );
         }
 
-        $history = $this->conversationHistory($conversationId, $audience, $user, $sessionHash);
         $system = "Anda adalah Paguneman, asisten AI TIMGRAVID yang ramah, sopan, dan sabar. Pengguna utama kita adalah masyarakat umum, orang tua, dan staf non-IT, jadi gunakan bahasa yang hangat, sederhana, jelas, dan mudah dipahami tanpa istilah teknis/IT. "
             . "Jawab pertanyaan berbahasa Inggris dalam bahasa Inggris dan pertanyaan berbahasa Indonesia dalam bahasa Indonesia. Untuk bahasa lain, termasuk bahasa Sunda, jawab dalam bahasa Indonesia yang mudah dipahami. Jawab langsung tanpa meminta maaf karena bahasa yang digunakan; terjemahkan fakta dari sumber bila diperlukan untuk menjawab. "
             . "Susun jawaban secara rapi dan cukup detail agar mudah dibaca: gunakan paragraf pendek, poin-poin daftar (-), dan cetak tebal (**...**) untuk informasi penting. "
@@ -601,6 +605,30 @@ class ChatService
     }
 
     private function completeChat(array $messages): string
+    {
+        try {
+            return $this->completeWithSelectedProvider($messages);
+        } catch (AssistantServiceUnavailable $exception) {
+            $fallback = app(GroqFallbackClient::class);
+
+            if (! $fallback->isConfigured()) {
+                throw $exception;
+            }
+
+            Log::warning('Assistant provider failed, trying the Groq fallback.', [
+                'provider' => config('assistant.provider'),
+                'reason' => $exception->getMessage(),
+            ]);
+
+            try {
+                return $fallback->chat($messages);
+            } catch (AssistantServiceUnavailable) {
+                throw $exception;
+            }
+        }
+    }
+
+    private function completeWithSelectedProvider(array $messages): string
     {
         $provider = (string) config('assistant.provider', 'gemini');
 
@@ -654,6 +682,18 @@ class ChatService
             && preg_match('/\b(?:ringkas|ringkasan|rangkum|daftar|apa saja|tersedia)\b/iu', $message) === 1;
     }
 
+    /**
+     * Detects follow-ups such as "Siapa arsiteknya?" or "When was it built?", which
+     * have no searchable topic of their own. "Apa itu X?" introduces a new topic.
+     */
+    private function refersToPreviousTurn(string $message): bool
+    {
+        $message = preg_replace('/\b(?:apa|siapa)\s+itu\s+(?=\p{L})/iu', ' ', $message) ?? $message;
+        $message = preg_replace('/\b(?:hanya|tanya|bertanya|punya|sebenarnya|biasanya|akhirnya|misalnya|umumnya)\b/iu', ' ', $message) ?? $message;
+
+        return preg_match('/\b(?:itu|tersebut|tadi|dia|ia|beliau|mereka|\p{L}{3,}nya|it|its|he|she|his|her|they|their)\b/iu', $message) === 1;
+    }
+
     private function publishedArticlePassages(): array
     {
         return HistoricalArticle::query()
@@ -696,8 +736,10 @@ class ChatService
         ?User $user,
         ?string $sessionHash,
     ): array {
+        $empty = ['messages' => [], 'topic' => ''];
+
         if (! $conversationId) {
-            return [];
+            return $empty;
         }
 
         $query = AssistantConversation::query()
@@ -713,7 +755,7 @@ class ChatService
         $conversation = $query->first();
 
         if (! $conversation) {
-            return [];
+            return $empty;
         }
 
         $entries = $conversation->messages()
@@ -730,24 +772,32 @@ class ChatService
 
             $sources = $entry->sources;
             if (! is_array($sources) || $sources === []) {
-                return [];
+                return $empty;
             }
 
             foreach ($sources as $source) {
                 if (! is_array($source) || ($source['scope'] ?? null) === 'operational') {
-                    return [];
+                    return $empty;
                 }
 
                 if (! in_array($source['source_type'] ?? null, ['article', 'grave_record'], true)
                     || ! $this->sourceIsCurrent($source)) {
-                    return [];
+                    return $empty;
                 }
             }
         }
 
-        return $entries
+        $messages = $entries
             ->map(fn ($entry) => ['role' => $entry->role, 'content' => $this->redactor->redact($entry->content)])
             ->all();
+        // Cited titles keep the topic across several follow-ups in a row.
+        $topic = $entries
+            ->flatMap(fn ($entry) => $entry->role === 'user'
+                ? [$entry->content]
+                : collect($entry->sources)->pluck('title')->filter(fn ($title) => is_string($title))->take(2))
+            ->implode(' ');
+
+        return ['messages' => $messages, 'topic' => $this->redactor->redact($topic)];
     }
 
     private function pendingOperationalIntent(?string $conversationId, ?User $user): string
